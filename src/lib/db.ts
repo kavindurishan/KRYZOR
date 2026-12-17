@@ -21,8 +21,15 @@ function getClientPromise(): Promise<MongoClient> {
   }
 
   if (!global.__kryzorMongoClientPromise) {
-    const client = new MongoClient(uri);
-    global.__kryzorMongoClientPromise = client.connect();
+    const client = new MongoClient(uri, {
+      serverSelectionTimeoutMS: 8000,
+      connectTimeoutMS: 8000,
+      family: 4,
+    });
+    global.__kryzorMongoClientPromise = client.connect().catch((err) => {
+      global.__kryzorMongoClientPromise = undefined;
+      throw err;
+    });
   }
 
   return global.__kryzorMongoClientPromise;
