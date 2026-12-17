@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 
 interface DropCountdownProps {
   targetDate: string;
@@ -33,36 +35,46 @@ export function DropCountdown({ targetDate, title }: DropCountdownProps) {
   ];
 
   return (
-    <div className="bg-gradient-to-r from-[#0a0a10] via-[#0b1322] to-[#0a0a10] border-y border-white/10 py-10 px-4">
-      <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-8">
-        <div>
-          <span className="inline-block px-2.5 py-1 bg-[#0095ff]/15 border border-[#0095ff]/40 text-[#0095ff] text-[10px] font-mono font-bold uppercase tracking-[0.25em] mb-3">
-            LIMITED ARCHIVE RELEASE
+    <section className="relative overflow-hidden bg-gradient-to-r from-[#07070a] via-[#1c090e] to-[#07070a] border-y border-white/10 py-14 px-4">
+      <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-10">
+        <div className="space-y-3 text-center lg:text-left">
+          <span className="inline-block px-3 py-1 bg-red-600 text-white text-[10px] font-mono font-bold uppercase tracking-[0.25em]">
+            LIMITED EDITION DROP
           </span>
-          <h2 className="font-[family-name:var(--font-bebas)] text-4xl sm:text-5xl tracking-wider text-white">
+          <h2 className="font-[family-name:var(--font-bebas)] text-5xl sm:text-7xl tracking-wide text-white leading-[0.92]">
             {title}
           </h2>
-          <p className="text-xs font-mono text-zinc-400 mt-1">
-            RESERVE YOUR PIECE BEFORE THE DROP WINDOW CLOSES.
+          <p className="text-xs font-mono text-zinc-400 max-w-lg">
+            Crafted in small numbered runs in Colombo. Once a drop closes, pieces are archived permanently.
           </p>
         </div>
 
-        <div className="flex items-center gap-3 sm:gap-4">
-          {units.map((u) => (
-            <div
-              key={u.label}
-              className="w-18 sm:w-22 py-3 bg-[#050507] border border-white/15 text-center"
-            >
-              <div className="font-[family-name:var(--font-bebas)] text-3xl sm:text-4xl text-white leading-none">
-                {String(u.value).padStart(2, "0")}
+        <div className="flex flex-col items-center lg:items-end gap-4">
+          <div className="flex items-center gap-3">
+            {units.map((u) => (
+              <div
+                key={u.label}
+                className="w-18 sm:w-22 py-3.5 bg-[#050507] border border-white/15 text-center shadow-lg"
+              >
+                <div className="font-[family-name:var(--font-bebas)] text-4xl sm:text-5xl text-white leading-none">
+                  {String(u.value).padStart(2, "0")}
+                </div>
+                <div className="text-[10px] font-mono tracking-[0.2em] text-red-500 mt-1">
+                  {u.label}
+                </div>
               </div>
-              <div className="text-[10px] font-mono tracking-[0.2em] text-zinc-500 mt-1">
-                {u.label}
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
+
+          <Link
+            href="/shop"
+            className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.2em] text-white hover:text-red-500 transition-colors"
+          >
+            <span>SHOP THE DROP NOW</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
         </div>
       </div>
-    </div>
+    </section>
   );
 }
