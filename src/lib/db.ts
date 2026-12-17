@@ -36,7 +36,14 @@ function getClientPromise(): Promise<MongoClient> {
 }
 
 async function getDb(): Promise<Db> {
-  const client = await getClientPromise();
+  let client: MongoClient;
+  try {
+    client = await getClientPromise();
+  } catch {
+    // Retry once on transient TLS/ECONNRESET hiccups
+    global.__kryzorMongoClientPromise = undefined;
+    client = await getClientPromise();
+  }
   const db = client.db(DB_NAME);
 
   if (!global.__kryzorSeeded) {
