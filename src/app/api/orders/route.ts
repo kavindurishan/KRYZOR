@@ -3,7 +3,7 @@ import { createOrder, getAllOrders } from "@/lib/db";
 
 export async function GET() {
   try {
-    const orders = getAllOrders();
+    const orders = await getAllOrders();
     return NextResponse.json({ orders });
   } catch (error) {
     console.error("GET /api/orders error:", error);
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const order = createOrder({
+    const order = await createOrder({
       customerName: String(customerName),
       customerEmail: String(customerEmail || ""),
       customerPhone: String(customerPhone),

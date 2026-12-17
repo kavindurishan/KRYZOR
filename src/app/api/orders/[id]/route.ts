@@ -7,7 +7,7 @@ export async function GET(
 ) {
   try {
     const { id } = await context.params;
-    const order = getOrderById(id.trim().toUpperCase());
+    const order = await getOrderById(id.trim().toUpperCase());
     if (!order) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
@@ -31,7 +31,7 @@ export async function PATCH(
       return NextResponse.json({ error: "Invalid verification action" }, { status: 400 });
     }
 
-    const updated = updateOrderVerification(id, action, { orderStatus, adminNote });
+    const updated = await updateOrderVerification(id, action, { orderStatus, adminNote });
     if (!updated) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }

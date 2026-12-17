@@ -1,144 +1,71 @@
-import { DatabaseSync } from "node:sqlite";
-import fs from "node:fs";
-import path from "node:path";
+import { MongoClient, type Db } from "mongodb";
 import type {
   Order,
   OrderItem,
   OrderStatus,
-  PaymentStatus,
   Product,
-  ProductCategory,
-  ProductShade,
   StoreSettings,
 } from "@/types";
 
-const DATA_DIR = path.join(process.cwd(), "data");
-const DB_PATH = path.join(DATA_DIR, "kryzor.db");
+const DB_NAME = "kryzor";
 
 declare global {
-  var __kryzorDb: DatabaseSync | undefined;
+  var __kryzorMongoClientPromise: Promise<MongoClient> | undefined;
+  var __kryzorSeeded: boolean | undefined;
 }
 
-function getDb(): DatabaseSync {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+function getClientPromise(): Promise<MongoClient> {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) {
+    throw new Error("MONGODB_URI environment variable is not set.");
   }
 
-  if (!global.__kryzorDb) {
-    const db = new DatabaseSync(DB_PATH);
-    initSchema(db);
-    seedDatabase(db);
-    global.__kryzorDb = db;
+  if (!global.__kryzorMongoClientPromise) {
+    const client = new MongoClient(uri);
+    global.__kryzorMongoClientPromise = client.connect();
   }
 
-  return global.__kryzorDb;
+  return global.__kryzorMongoClientPromise;
 }
 
-function initSchema(db: DatabaseSync) {
-  db.exec(`
-    PRAGMA journal_mode = WAL;
+async function getDb(): Promise<Db> {
+  const client = await getClientPromise();
+  const db = client.db(DB_NAME);
 
-    CREATE TABLE IF NOT EXISTS products (
-      id TEXT PRIMARY KEY,
-      slug TEXT UNIQUE NOT NULL,
-      name TEXT NOT NULL,
-      category TEXT NOT NULL,
-      shade TEXT NOT NULL,
-      price INTEGER NOT NULL,
-      compareAtPrice INTEGER,
-      description TEXT NOT NULL,
-      fabric TEXT NOT NULL,
-      sizes TEXT NOT NULL,
-      colors TEXT NOT NULL,
-      frontImage TEXT NOT NULL,
-      backImage TEXT NOT NULL,
-      isNew INTEGER NOT NULL DEFAULT 1,
-      featured INTEGER NOT NULL DEFAULT 0,
-      stock INTEGER NOT NULL DEFAULT 25,
-      createdAt TEXT NOT NULL
-    );
+  if (!global.__kryzorSeeded) {
+    await seedDatabase(db);
+    global.__kryzorSeeded = true;
+  }
 
-    CREATE TABLE IF NOT EXISTS orders (
-      id TEXT PRIMARY KEY,
-      customerName TEXT NOT NULL,
-      customerEmail TEXT NOT NULL,
-      customerPhone TEXT NOT NULL,
-      deliveryAddress TEXT NOT NULL,
-      city TEXT NOT NULL,
-      notes TEXT NOT NULL DEFAULT '',
-      subtotal INTEGER NOT NULL,
-      shippingFee INTEGER NOT NULL,
-      totalAmount INTEGER NOT NULL,
-      paymentMethod TEXT NOT NULL DEFAULT 'BANK_TRANSFER',
-      paymentStatus TEXT NOT NULL DEFAULT 'PENDING_VERIFICATION',
-      orderStatus TEXT NOT NULL DEFAULT 'PAYMENT_PENDING',
-      slipUrl TEXT NOT NULL,
-      bankReference TEXT NOT NULL DEFAULT '',
-      adminNote TEXT NOT NULL DEFAULT '',
-      verifiedAt TEXT,
-      createdAt TEXT NOT NULL,
-      updatedAt TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS order_items (
-      id TEXT PRIMARY KEY,
-      orderId TEXT NOT NULL,
-      productId TEXT NOT NULL,
-      productName TEXT NOT NULL,
-      productImage TEXT NOT NULL,
-      size TEXT NOT NULL,
-      color TEXT NOT NULL,
-      quantity INTEGER NOT NULL,
-      unitPrice INTEGER NOT NULL,
-      FOREIGN KEY (orderId) REFERENCES orders(id) ON DELETE CASCADE
-    );
-
-    CREATE TABLE IF NOT EXISTS store_settings (
-      id TEXT PRIMARY KEY,
-      bankName TEXT NOT NULL,
-      accountName TEXT NOT NULL,
-      accountNumber TEXT NOT NULL,
-      branchName TEXT NOT NULL,
-      whatsappNumber TEXT NOT NULL,
-      shippingFee INTEGER NOT NULL,
-      freeShippingOver INTEGER NOT NULL,
-      dropTitle TEXT NOT NULL,
-      dropEndDate TEXT NOT NULL
-    );
-  `);
+  return db;
 }
 
-function seedDatabase(db: DatabaseSync) {
-  const settingsCount = db.prepare("SELECT COUNT(*) as count FROM store_settings").get() as {
-    count: number;
-  };
-  if (settingsCount.count === 0) {
+async function seedDatabase(db: Db) {
+  const settingsCol = db.collection<StoreSettings>("store_settings");
+  const existingSettings = await settingsCol.findOne({ id: "default" });
+
+  if (!existingSettings) {
     const dropDate = new Date(Date.now() + 9 * 24 * 60 * 60 * 1000).toISOString();
-    db.prepare(`
-      INSERT INTO store_settings (
-        id, bankName, accountName, accountNumber, branchName,
-        whatsappNumber, shippingFee, freeShippingOver, dropTitle, dropEndDate
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      "default",
-      "Commercial Bank of Ceylon",
-      "KRYZOR APPAREL (PVT) LTD",
-      "8004 2918 4410",
-      "Colombo 03 - Kollupitiya",
-      "+94 77 450 8890",
-      450,
-      15000,
-      "DROP 01 // BE YOUR OWN STANDARD",
-      dropDate
-    );
+    await settingsCol.insertOne({
+      id: "default",
+      bankName: "Commercial Bank of Ceylon",
+      accountName: "KRYZOR APPAREL (PVT) LTD",
+      accountNumber: "8004 2918 4410",
+      branchName: "Colombo 03 - Kollupitiya",
+      whatsappNumber: "+94 77 450 8890",
+      shippingFee: 450,
+      freeShippingOver: 15000,
+      dropTitle: "DROP 01 // BE YOUR OWN STANDARD",
+      dropEndDate: dropDate,
+    });
   }
 
-  const productCount = db.prepare("SELECT COUNT(*) as count FROM products").get() as {
-    count: number;
-  };
-  if (productCount.count === 0) {
+  const productsCol = db.collection<Product>("products");
+  const productCount = await productsCol.countDocuments();
+
+  if (productCount === 0) {
     const now = new Date().toISOString();
-    const initialProducts = [
+    const initialProducts: Product[] = [
       {
         id: "prod-01",
         slug: "kryzor-standard-oversized-tee-black",
@@ -154,9 +81,10 @@ function seedDatabase(db: DatabaseSync) {
         colors: ["Obsidian Black"],
         frontImage: "/images/products/oversized-tee-black-front.jpg",
         backImage: "/images/products/oversized-tee-black-back.jpg",
-        isNew: 1,
-        featured: 1,
+        isNew: true,
+        featured: true,
         stock: 32,
+        createdAt: now,
       },
       {
         id: "prod-02",
@@ -173,9 +101,10 @@ function seedDatabase(db: DatabaseSync) {
         colors: ["Obsidian Black"],
         frontImage: "/images/products/hoodie-black-front.jpg",
         backImage: "/images/products/hoodie-black-back.jpg",
-        isNew: 1,
-        featured: 1,
+        isNew: true,
+        featured: true,
         stock: 18,
+        createdAt: now,
       },
       {
         id: "prod-03",
@@ -192,9 +121,10 @@ function seedDatabase(db: DatabaseSync) {
         colors: ["Glacier White"],
         frontImage: "/images/products/hoodie-white-front.jpg",
         backImage: "/images/products/hoodie-white-back.jpg",
-        isNew: 1,
-        featured: 1,
+        isNew: true,
+        featured: true,
         stock: 15,
+        createdAt: now,
       },
       {
         id: "prod-04",
@@ -211,9 +141,10 @@ function seedDatabase(db: DatabaseSync) {
         colors: ["Stealth Black"],
         frontImage: "/images/products/perf-tee-black-front.jpg",
         backImage: "/images/products/perf-tee-black-back.jpg",
-        isNew: 1,
-        featured: 1,
+        isNew: true,
+        featured: true,
         stock: 40,
+        createdAt: now,
       },
       {
         id: "prod-05",
@@ -230,9 +161,10 @@ function seedDatabase(db: DatabaseSync) {
         colors: ["Cobalt Navy"],
         frontImage: "/images/products/perf-tee-navy-front.jpg",
         backImage: "/images/products/perf-tee-navy-back.jpg",
-        isNew: 1,
-        featured: 1,
+        isNew: true,
+        featured: true,
         stock: 28,
+        createdAt: now,
       },
       {
         id: "prod-06",
@@ -249,229 +181,105 @@ function seedDatabase(db: DatabaseSync) {
         colors: ["Arctic White"],
         frontImage: "/images/products/perf-tee-white-front.jpg",
         backImage: "/images/products/perf-tee-white-front.jpg",
-        isNew: 0,
-        featured: 1,
+        isNew: false,
+        featured: true,
         stock: 35,
+        createdAt: now,
       },
     ];
 
-    const stmt = db.prepare(`
-      INSERT INTO products (
-        id, slug, name, category, shade, price, compareAtPrice,
-        description, fabric, sizes, colors, frontImage, backImage,
-        isNew, featured, stock, createdAt
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-
-    for (const p of initialProducts) {
-      stmt.run(
-        p.id,
-        p.slug,
-        p.name,
-        p.category,
-        p.shade,
-        p.price,
-        p.compareAtPrice,
-        p.description,
-        p.fabric,
-        JSON.stringify(p.sizes),
-        JSON.stringify(p.colors),
-        p.frontImage,
-        p.backImage,
-        p.isNew,
-        p.featured,
-        p.stock,
-        now
-      );
-    }
+    await productsCol.insertMany(initialProducts);
   }
 }
 
-function mapProduct(row: Record<string, unknown>): Product {
-  return {
-    id: String(row.id),
-    slug: String(row.slug),
-    name: String(row.name),
-    category: String(row.category) as ProductCategory,
-    shade: String(row.shade) as ProductShade,
-    price: Number(row.price),
-    compareAtPrice: row.compareAtPrice !== null && row.compareAtPrice !== undefined ? Number(row.compareAtPrice) : null,
-    description: String(row.description),
-    fabric: String(row.fabric),
-    sizes: JSON.parse(String(row.sizes)) as string[],
-    colors: JSON.parse(String(row.colors)) as string[],
-    frontImage: String(row.frontImage),
-    backImage: String(row.backImage),
-    isNew: Boolean(row.isNew),
-    featured: Boolean(row.featured),
-    stock: Number(row.stock),
-    createdAt: String(row.createdAt),
-  };
-}
-
-export function getAllProducts(filters?: { category?: string; shade?: string; search?: string }): Product[] {
-  const db = getDb();
-  let query = "SELECT * FROM products WHERE 1=1";
-  const params: unknown[] = [];
+export async function getAllProducts(filters?: {
+  category?: string;
+  shade?: string;
+  search?: string;
+}): Promise<Product[]> {
+  const db = await getDb();
+  const query: Record<string, unknown> = {};
 
   if (filters?.category && filters.category !== "ALL") {
-    query += " AND category = ?";
-    params.push(filters.category);
+    query.category = filters.category;
   }
   if (filters?.shade && filters.shade !== "ALL") {
-    query += " AND shade = ?";
-    params.push(filters.shade);
+    query.shade = filters.shade;
   }
   if (filters?.search) {
-    query += " AND (LOWER(name) LIKE ? OR LOWER(description) LIKE ?)";
-    const term = `%${filters.search.toLowerCase()}%`;
-    params.push(term, term);
+    query.$or = [
+      { name: { $regex: filters.search, $options: "i" } },
+      { description: { $regex: filters.search, $options: "i" } },
+    ];
   }
 
-  query += " ORDER BY isNew DESC, createdAt DESC";
-  const rows = db.prepare(query).all(...params);
-  return rows.map(mapProduct);
+  const docs = await db
+    .collection<Product>("products")
+    .find(query, { projection: { _id: 0 } })
+    .sort({ isNew: -1, createdAt: -1 })
+    .toArray();
+
+  return docs;
 }
 
-export function getProductBySlug(slug: string): Product | null {
-  const db = getDb();
-  const row = db.prepare("SELECT * FROM products WHERE slug = ?").get(slug);
-  return row ? mapProduct(row) : null;
+export async function getProductBySlug(slug: string): Promise<Product | null> {
+  const db = await getDb();
+  const doc = await db
+    .collection<Product>("products")
+    .findOne({ slug }, { projection: { _id: 0 } });
+  return doc ?? null;
 }
 
-export function createProduct(input: Omit<Product, "id" | "createdAt">): Product {
-  const db = getDb();
-  const id = `prod-${Date.now()}`;
-  const createdAt = new Date().toISOString();
+export async function createProduct(
+  input: Omit<Product, "id" | "createdAt">
+): Promise<Product> {
+  const db = await getDb();
+  const product: Product = {
+    ...input,
+    id: `prod-${Date.now()}`,
+    createdAt: new Date().toISOString(),
+  };
 
-  db.prepare(`
-    INSERT INTO products (
-      id, slug, name, category, shade, price, compareAtPrice,
-      description, fabric, sizes, colors, frontImage, backImage,
-      isNew, featured, stock, createdAt
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(
-    id,
-    input.slug,
-    input.name,
-    input.category,
-    input.shade,
-    input.price,
-    input.compareAtPrice,
-    input.description,
-    input.fabric,
-    JSON.stringify(input.sizes),
-    JSON.stringify(input.colors),
-    input.frontImage,
-    input.backImage,
-    input.isNew ? 1 : 0,
-    input.featured ? 1 : 0,
-    input.stock,
-    createdAt
-  );
-
-  return getProductBySlug(input.slug)!;
+  await db.collection<Product>("products").insertOne({ ...product });
+  return product;
 }
 
-export function deleteProduct(id: string): boolean {
-  const db = getDb();
-  const res = db.prepare("DELETE FROM products WHERE id = ?").run(id);
-  return Number(res.changes) > 0;
+export async function deleteProduct(id: string): Promise<boolean> {
+  const db = await getDb();
+  const res = await db.collection<Product>("products").deleteOne({ id });
+  return res.deletedCount > 0;
 }
 
-export function getStoreSettings(): StoreSettings {
-  const db = getDb();
-  const row = db.prepare("SELECT * FROM store_settings WHERE id = 'default'").get();
-  if (!row) {
+export async function getStoreSettings(): Promise<StoreSettings> {
+  const db = await getDb();
+  const doc = await db
+    .collection<StoreSettings>("store_settings")
+    .findOne({ id: "default" }, { projection: { _id: 0 } });
+
+  if (!doc) {
     throw new Error("Store settings not initialized");
   }
-  return {
-    id: String(row.id),
-    bankName: String(row.bankName),
-    accountName: String(row.accountName),
-    accountNumber: String(row.accountNumber),
-    branchName: String(row.branchName),
-    whatsappNumber: String(row.whatsappNumber),
-    shippingFee: Number(row.shippingFee),
-    freeShippingOver: Number(row.freeShippingOver),
-    dropTitle: String(row.dropTitle),
-    dropEndDate: String(row.dropEndDate),
-  };
+  return doc;
 }
 
-export function updateStoreSettings(data: Partial<Omit<StoreSettings, "id">>): StoreSettings {
-  const db = getDb();
-  const current = getStoreSettings();
-  const updated = { ...current, ...data };
-
-  db.prepare(`
-    UPDATE store_settings SET
-      bankName = ?,
-      accountName = ?,
-      accountNumber = ?,
-      branchName = ?,
-      whatsappNumber = ?,
-      shippingFee = ?,
-      freeShippingOver = ?,
-      dropTitle = ?,
-      dropEndDate = ?
-    WHERE id = 'default'
-  `).run(
-    updated.bankName,
-    updated.accountName,
-    updated.accountNumber,
-    updated.branchName,
-    updated.whatsappNumber,
-    updated.shippingFee,
-    updated.freeShippingOver,
-    updated.dropTitle,
-    updated.dropEndDate
+export async function updateStoreSettings(
+  data: Partial<Omit<StoreSettings, "id">>
+): Promise<StoreSettings> {
+  const db = await getDb();
+  const current = await getStoreSettings();
+  const cleaned = Object.fromEntries(
+    Object.entries(data).filter(([, v]) => v !== undefined)
   );
+  const updated: StoreSettings = { ...current, ...cleaned };
 
-  return getStoreSettings();
+  await db
+    .collection<StoreSettings>("store_settings")
+    .updateOne({ id: "default" }, { $set: updated }, { upsert: true });
+
+  return updated;
 }
 
-function mapOrder(row: Record<string, unknown>, items: OrderItem[]): Order {
-  return {
-    id: String(row.id),
-    customerName: String(row.customerName),
-    customerEmail: String(row.customerEmail),
-    customerPhone: String(row.customerPhone),
-    deliveryAddress: String(row.deliveryAddress),
-    city: String(row.city),
-    notes: String(row.notes ?? ""),
-    subtotal: Number(row.subtotal),
-    shippingFee: Number(row.shippingFee),
-    totalAmount: Number(row.totalAmount),
-    paymentMethod: String(row.paymentMethod),
-    paymentStatus: String(row.paymentStatus) as PaymentStatus,
-    orderStatus: String(row.orderStatus) as OrderStatus,
-    slipUrl: String(row.slipUrl),
-    bankReference: String(row.bankReference ?? ""),
-    adminNote: String(row.adminNote ?? ""),
-    verifiedAt: row.verifiedAt ? String(row.verifiedAt) : null,
-    createdAt: String(row.createdAt),
-    updatedAt: String(row.updatedAt),
-    items,
-  };
-}
-
-function getOrderItems(db: DatabaseSync, orderId: string): OrderItem[] {
-  const rows = db.prepare("SELECT * FROM order_items WHERE orderId = ?").all(orderId);
-  return rows.map((r) => ({
-    id: String(r.id),
-    orderId: String(r.orderId),
-    productId: String(r.productId),
-    productName: String(r.productName),
-    productImage: String(r.productImage),
-    size: String(r.size),
-    color: String(r.color),
-    quantity: Number(r.quantity),
-    unitPrice: Number(r.unitPrice),
-  }));
-}
-
-export function createOrder(input: {
+export async function createOrder(input: {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
@@ -480,19 +288,14 @@ export function createOrder(input: {
   notes?: string;
   slipUrl: string;
   bankReference?: string;
-  items: {
-    productId: string;
-    productName: string;
-    productImage: string;
-    size: string;
-    color: string;
-    quantity: number;
-    unitPrice: number;
-  }[];
-}): Order {
-  const db = getDb();
-  const settings = getStoreSettings();
-  const subtotal = input.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  items: Omit<OrderItem, "id" | "orderId">[];
+}): Promise<Order> {
+  const db = await getDb();
+  const settings = await getStoreSettings();
+  const subtotal = input.items.reduce(
+    (sum, item) => sum + item.unitPrice * item.quantity,
+    0
+  );
   const shippingFee = subtotal >= settings.freeShippingOver ? 0 : settings.shippingFee;
   const totalAmount = subtotal + shippingFee;
 
@@ -500,113 +303,97 @@ export function createOrder(input: {
   const orderId = `KRZ-${new Date().getFullYear()}-${randomCode}`;
   const now = new Date().toISOString();
 
-  db.prepare(`
-    INSERT INTO orders (
-      id, customerName, customerEmail, customerPhone, deliveryAddress, city, notes,
-      subtotal, shippingFee, totalAmount, paymentMethod, paymentStatus, orderStatus,
-      slipUrl, bankReference, adminNote, verifiedAt, createdAt, updatedAt
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'BANK_TRANSFER', 'PENDING_VERIFICATION', 'PAYMENT_PENDING', ?, ?, '', NULL, ?, ?)
-  `).run(
+  const items: OrderItem[] = input.items.map((item, idx) => ({
+    ...item,
+    id: `${orderId}-item-${idx + 1}`,
     orderId,
-    input.customerName,
-    input.customerEmail,
-    input.customerPhone,
-    input.deliveryAddress,
-    input.city,
-    input.notes ?? "",
+  }));
+
+  const order: Order = {
+    id: orderId,
+    customerName: input.customerName,
+    customerEmail: input.customerEmail,
+    customerPhone: input.customerPhone,
+    deliveryAddress: input.deliveryAddress,
+    city: input.city,
+    notes: input.notes ?? "",
     subtotal,
     shippingFee,
     totalAmount,
-    input.slipUrl,
-    input.bankReference ?? "",
-    now,
-    now
-  );
+    paymentMethod: "BANK_TRANSFER",
+    paymentStatus: "PENDING_VERIFICATION",
+    orderStatus: "PAYMENT_PENDING",
+    slipUrl: input.slipUrl,
+    bankReference: input.bankReference ?? "",
+    adminNote: "",
+    verifiedAt: null,
+    createdAt: now,
+    updatedAt: now,
+    items,
+  };
 
-  const itemStmt = db.prepare(`
-    INSERT INTO order_items (
-      id, orderId, productId, productName, productImage, size, color, quantity, unitPrice
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-
-  for (let i = 0; i < input.items.length; i++) {
-    const item = input.items[i];
-    itemStmt.run(
-      `${orderId}-item-${i + 1}`,
-      orderId,
-      item.productId,
-      item.productName,
-      item.productImage,
-      item.size,
-      item.color,
-      item.quantity,
-      item.unitPrice
-    );
-  }
-
-  return getOrderById(orderId)!;
+  await db.collection<Order>("orders").insertOne({ ...order });
+  return order;
 }
 
-export function getOrderById(id: string): Order | null {
-  const db = getDb();
-  const row = db.prepare("SELECT * FROM orders WHERE id = ?").get(id);
-  if (!row) return null;
-  const items = getOrderItems(db, id);
-  return mapOrder(row, items);
+export async function getOrderById(id: string): Promise<Order | null> {
+  const db = await getDb();
+  const doc = await db
+    .collection<Order>("orders")
+    .findOne({ id }, { projection: { _id: 0 } });
+  return doc ?? null;
 }
 
-export function getAllOrders(): Order[] {
-  const db = getDb();
-  const rows = db.prepare("SELECT * FROM orders ORDER BY createdAt DESC").all();
-  return rows.map((row) => mapOrder(row, getOrderItems(db, String(row.id))));
+export async function getAllOrders(): Promise<Order[]> {
+  const db = await getDb();
+  return db
+    .collection<Order>("orders")
+    .find({}, { projection: { _id: 0 } })
+    .sort({ createdAt: -1 })
+    .toArray();
 }
 
-export function updateOrderVerification(
+export async function updateOrderVerification(
   id: string,
   action: "VERIFY" | "REJECT" | "UPDATE_STATUS",
   payload?: { orderStatus?: OrderStatus; adminNote?: string }
-): Order | null {
-  const db = getDb();
-  const existing = getOrderById(id);
+): Promise<Order | null> {
+  const db = await getDb();
+  const existing = await getOrderById(id);
   if (!existing) return null;
 
   const now = new Date().toISOString();
+  let updates: Partial<Order> = { updatedAt: now };
 
   if (action === "VERIFY") {
-    db.prepare(`
-      UPDATE orders SET
-        paymentStatus = 'VERIFIED',
-        orderStatus = 'CONFIRMED',
-        adminNote = ?,
-        verifiedAt = ?,
-        updatedAt = ?
-      WHERE id = ?
-    `).run(payload?.adminNote ?? "Bank slip verified by admin.", now, now, id);
+    updates = {
+      ...updates,
+      paymentStatus: "VERIFIED",
+      orderStatus: "CONFIRMED",
+      adminNote: payload?.adminNote ?? "Bank slip verified by admin.",
+      verifiedAt: now,
+    };
   } else if (action === "REJECT") {
-    db.prepare(`
-      UPDATE orders SET
-        paymentStatus = 'REJECTED',
-        orderStatus = 'CANCELLED',
-        adminNote = ?,
-        updatedAt = ?
-      WHERE id = ?
-    `).run(payload?.adminNote ?? "Payment slip could not be verified.", now, id);
+    updates = {
+      ...updates,
+      paymentStatus: "REJECTED",
+      orderStatus: "CANCELLED",
+      adminNote: payload?.adminNote ?? "Payment slip could not be verified.",
+    };
   } else if (action === "UPDATE_STATUS" && payload?.orderStatus) {
-    // Prevent confirming/processing an order if payment is not verified
     if (
       existing.paymentStatus !== "VERIFIED" &&
       ["CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED"].includes(payload.orderStatus)
     ) {
       throw new Error("Cannot confirm or process order before payment slip is verified.");
     }
-    db.prepare(`
-      UPDATE orders SET
-        orderStatus = ?,
-        adminNote = COALESCE(?, adminNote),
-        updatedAt = ?
-      WHERE id = ?
-    `).run(payload.orderStatus, payload.adminNote ?? null, now, id);
+    updates = {
+      ...updates,
+      orderStatus: payload.orderStatus,
+      ...(payload.adminNote !== undefined ? { adminNote: payload.adminNote } : {}),
+    };
   }
 
+  await db.collection<Order>("orders").updateOne({ id }, { $set: updates });
   return getOrderById(id);
 }

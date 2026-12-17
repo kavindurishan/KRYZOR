@@ -6,9 +6,9 @@ import { DropCountdown } from "@/components/DropCountdown";
 
 export const dynamic = "force-dynamic";
 
-export default function HomePage() {
-  const products = getAllProducts();
-  const settings = getStoreSettings();
+export default async function HomePage() {
+  const products = await getAllProducts();
+  const settings = await getStoreSettings();
   const newArrivals = products.slice(0, 6);
 
   const marqueeItems = [

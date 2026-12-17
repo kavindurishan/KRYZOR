@@ -9,7 +9,7 @@ export default async function ShopPage({
   searchParams: Promise<{ category?: string; shade?: string }>;
 }) {
   const params = await searchParams;
-  const products = getAllProducts();
+  const products = await getAllProducts();
 
   return (
     <ShopClient

@@ -3,7 +3,7 @@ import { getStoreSettings, updateStoreSettings } from "@/lib/db";
 
 export async function GET() {
   try {
-    const settings = getStoreSettings();
+    const settings = await getStoreSettings();
     return NextResponse.json({ settings });
   } catch (error) {
     console.error("GET /api/settings error:", error);
@@ -14,7 +14,7 @@ export async function GET() {
 export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
-    const settings = updateStoreSettings({
+    const settings = await updateStoreSettings({
       bankName: body.bankName,
       accountName: body.accountName,
       accountNumber: body.accountNumber,

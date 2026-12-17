@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
     const shade = searchParams.get("shade") ?? undefined;
     const search = searchParams.get("search") ?? undefined;
 
-    const products = getAllProducts({ category, shade, search });
+    const products = await getAllProducts({ category, shade, search });
     return NextResponse.json({ products });
   } catch (error) {
     console.error("GET /api/products error:", error);
@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/(^-|-$)/g, "")}-${Date.now().toString().slice(-4)}`;
 
-    const product = createProduct({
+    const product = await createProduct({
       slug,
       name: String(name).toUpperCase(),
       category,
