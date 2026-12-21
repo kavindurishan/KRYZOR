@@ -1,28 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
-
-const ADMIN_PASSCODE = process.env.ADMIN_PASSCODE || "kryzor2026";
-const COOKIE_NAME = "kryzor_admin_session";
+import {
+  ADMIN_COOKIE_NAME,
+  createAdminSessionToken,
+  getAdminPasscode,
+  isAdminAuthenticated,
+} from "@/lib/auth";
 
 export async function GET() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(COOKIE_NAME)?.value;
-  return NextResponse.json({ authenticated: token === "authenticated" });
+  const authenticated = await isAdminAuthenticated();
+  return NextResponse.json({ authenticated });
 }
 
 export async function POST(request: NextRequest) {
   try {
     const { passcode } = await request.json();
-    if (passcode !== ADMIN_PASSCODE) {
+    if (typeof passcode !== "string" || passcode !== getAdminPasscode()) {
       return NextResponse.json({ error: "Invalid admin passcode" }, { status: 401 });
     }
 
+    const token = createAdminSessionToken();
     const response = NextResponse.json({ authenticated: true });
-    response.cookies.set(COOKIE_NAME, "authenticated", {
+    response.cookies.set(ADMIN_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
       path: "/",
-      maxAge: 60 * 60 * 24 * 7, // 7 days
+      maxAge: 60 * 60 * 24 * 7,
     });
     return response;
   } catch {
@@ -32,6 +35,6 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE() {
   const response = NextResponse.json({ authenticated: false });
-  response.cookies.delete(COOKIE_NAME);
+  response.cookies.delete(ADMIN_COOKIE_NAME);
   return response;
 }

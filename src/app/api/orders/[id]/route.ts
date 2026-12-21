@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getOrderById, updateOrderVerification } from "@/lib/db";
+import { isAdminAuthenticated } from "@/lib/auth";
 
 export async function GET(
   _request: NextRequest,
@@ -23,15 +24,35 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = await context.params;
-    const body = await request.json();
-    const { action, orderStatus, adminNote } = body;
-
-    if (!["VERIFY", "REJECT", "UPDATE_STATUS"].includes(action)) {
-      return NextResponse.json({ error: "Invalid verification action" }, { status: 400 });
+    const authed = await isAdminAuthenticated();
+    if (!authed) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const updated = await updateOrderVerification(id, action, { orderStatus, adminNote });
+    const { id } = await context.params;
+    const body = await request.json();
+    const {
+      action,
+      orderStatus,
+      paymentStatus,
+      adminNote,
+      courierName,
+      waybillNumber,
+      trackingLink,
+    } = body;
+
+    if (!["VERIFY", "REJECT", "UPDATE_STATUS", "UPDATE_LOGISTICS"].includes(action)) {
+      return NextResponse.json({ error: "Invalid order action" }, { status: 400 });
+    }
+
+    const updated = await updateOrderVerification(id, action, {
+      orderStatus,
+      paymentStatus,
+      adminNote,
+      courierName,
+      waybillNumber,
+      trackingLink,
+    });
     if (!updated) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }

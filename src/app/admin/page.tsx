@@ -3,69 +3,189 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  ShieldCheck,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  Eye,
-  Package,
-  Settings,
+  LayoutDashboard,
   ShoppingBag,
+  Package,
+  Layers,
+  Boxes,
+  Users,
+  Tag,
+  Image as ImageIcon,
+  Mail,
+  Settings,
   LogOut,
-  ExternalLink,
-  Search,
+  Lock,
   Plus,
   Trash2,
   Save,
-  Lock,
+  Eye,
+  CheckCircle2,
+  XCircle,
+  ExternalLink,
+  Search,
+  Edit3,
 } from "lucide-react";
-import type { Order, OrderStatus, Product, ProductCategory, ProductShade, StoreSettings } from "@/types";
+import type {
+  Chapter,
+  ChapterStatus,
+  ContactMessage,
+  DiscountCode,
+  LookbookItem,
+  NewsletterSubscriber,
+  Order,
+  OrderStatus,
+  Product,
+  ProductCategory,
+  ProductShade,
+  ProductStatus,
+  ProductType,
+  PublicCustomer,
+  StoreSettings,
+} from "@/types";
 
-type Tab = "orders" | "products" | "settings";
+type AdminTab =
+  | "overview"
+  | "orders"
+  | "products"
+  | "chapters"
+  | "inventory"
+  | "discounts"
+  | "lookbook"
+  | "customers"
+  | "subscribers"
+  | "settings";
 
-export default function AdminPage() {
+const ORDER_STATUSES: OrderStatus[] = [
+  "PENDING",
+  "CONFIRMED",
+  "PROCESSING",
+  "PACKED",
+  "DISPATCHED",
+  "DELIVERED",
+  "CANCELLED",
+  "RETURNED",
+];
+
+const CHAPTER_STATUSES: ChapterStatus[] = ["DRAFT", "COMING_SOON", "AVAILABLE", "ARCHIVED"];
+const PRODUCT_STATUSES: ProductStatus[] = ["DRAFT", "COMING_SOON", "AVAILABLE", "ARCHIVED"];
+
+export default function AdminDashboardPage() {
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
   const [passcode, setPasscode] = useState("");
   const [authError, setAuthError] = useState("");
+  const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const [toast, setToast] = useState("");
 
-  const [activeTab, setActiveTab] = useState<Tab>("orders");
+  // Data stores
   const [orders, setOrders] = useState<Order[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [discounts, setDiscounts] = useState<DiscountCode[]>([]);
+  const [lookbook, setLookbook] = useState<LookbookItem[]>([]);
+  const [customers, setCustomers] = useState<PublicCustomer[]>([]);
+  const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>([]);
+  const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [settings, setSettings] = useState<StoreSettings | null>(null);
 
-  // Order filtering & modal
-  const [orderFilter, setOrderFilter] = useState<"ALL" | "PENDING" | "VERIFIED" | "REJECTED">("ALL");
+  // Order detail modal
   const [orderSearch, setOrderSearch] = useState("");
+  const [orderStatusFilter, setOrderStatusFilter] = useState("ALL");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-  const [adminNote, setAdminNote] = useState("");
-  const [actionLoading, setActionLoading] = useState(false);
+  const [orderCourier, setOrderCourier] = useState("");
+  const [orderWaybill, setOrderWaybill] = useState("");
+  const [orderTracking, setOrderTracking] = useState("");
+  const [orderNote, setOrderNote] = useState("");
+  const [orderStatusEdit, setOrderStatusEdit] = useState<OrderStatus>("PENDING");
 
-  // New product form
-  const [showAddProduct, setShowAddProduct] = useState(false);
-  const [newProdName, setNewProdName] = useState("");
-  const [newProdCat, setNewProdCat] = useState<ProductCategory>("T-SHIRTS");
-  const [newProdShade, setNewProdShade] = useState<ProductShade>("BLACK");
-  const [newProdPrice, setNewProdPrice] = useState("4500");
-  const [newProdFabric, setNewProdFabric] = useState("240 GSM Heavyweight Combed Cotton");
-  const [newProdFrontImg, setNewProdFrontImg] = useState("/images/products/oversized-tee-black-front.jpg");
-  const [newProdBackImg, setNewProdBackImg] = useState("/images/products/oversized-tee-black-back.jpg");
-  const [newProdDesc, setNewProdDesc] = useState("");
+  // Product editor
+  const [showProductForm, setShowProductForm] = useState(false);
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
+  const [pName, setPName] = useState("");
+  const [pDesignCode, setPDesignCode] = useState("");
+  const [pChapterSlug, setPChapterSlug] = useState("the-origin");
+  const [pType, setPType] = useState<ProductType>("OVERSIZED_TSHIRT");
+  const [pShade, setPShade] = useState<ProductShade>("BLACK");
+  const [pPrice, setPPrice] = useState("4500");
+  const [pCostPrice, setPCostPrice] = useState("");
+  const [pStock, setPStock] = useState("20");
+  const [pStatus, setPStatus] = useState<ProductStatus>("AVAILABLE");
+  const [pFabric, setPFabric] = useState("Combed Cotton");
+  const [pGsm, setPGsm] = useState("220 GSM (Target)");
+  const [pFit, setPFit] = useState("Drop-shoulder oversized fit");
+  const [pMeaning, setPMeaning] = useState("");
+  const [pDesc, setPDesc] = useState("");
+  const [pSizes, setPSizes] = useState("S, M, L, XL, 2XL");
+  const [pColors, setPColors] = useState("White, Black, Navy Blue, Red");
+  const [pFrontImg, setPFrontImg] = useState("/images/products/oversized-tee-black-front.jpg");
+  const [pBackImg, setPBackImg] = useState("/images/products/oversized-tee-black-back.jpg");
+  const [pStoryCard, setPStoryCard] = useState(false);
+  const [pLimited, setPLimited] = useState(false);
 
-  const [settingsSaved, setSettingsSaved] = useState(false);
+  // Chapter editor
+  const [editingChapter, setEditingChapter] = useState<Chapter | null>(null);
 
-  const loadData = async () => {
-    const [ordersRes, productsRes, settingsRes] = await Promise.all([
+  // Discount form
+  const [dCode, setDCode] = useState("");
+  const [dType, setDType] = useState<"PERCENTAGE" | "FIXED_LKR">("PERCENTAGE");
+  const [dValue, setDValue] = useState("10");
+  const [dMinOrder, setDMinOrder] = useState("0");
+  const [dMaxUses, setDMaxUses] = useState("");
+
+  // Lookbook form
+  const [lbTitle, setLbTitle] = useState("");
+  const [lbCaption, setLbCaption] = useState("");
+  const [lbChapter, setLbChapter] = useState("the-origin");
+  const [lbImage, setLbImage] = useState("/images/products/oversized-tee-black-back.jpg");
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(""), 3000);
+  };
+
+  const loadAll = async () => {
+    const [
+      ordersRes,
+      productsRes,
+      chaptersRes,
+      discountsRes,
+      lookbookRes,
+      customersRes,
+      subsRes,
+      msgsRes,
+      settingsRes,
+    ] = await Promise.all([
       fetch("/api/orders"),
-      fetch("/api/products"),
+      fetch("/api/products?admin=1"),
+      fetch("/api/chapters"),
+      fetch("/api/discounts"),
+      fetch("/api/lookbook"),
+      fetch("/api/admin/customers"),
+      fetch("/api/newsletter"),
+      fetch("/api/contact"),
       fetch("/api/settings"),
     ]);
-    const ordersData = await ordersRes.json();
-    const productsData = await productsRes.json();
-    const settingsData = await settingsRes.json();
 
-    if (ordersData.orders) setOrders(ordersData.orders);
-    if (productsData.products) setProducts(productsData.products);
-    if (settingsData.settings) setSettings(settingsData.settings);
+    const [oD, pD, cD, dD, lD, cuD, sD, mD, stD] = await Promise.all([
+      ordersRes.json(),
+      productsRes.json(),
+      chaptersRes.json(),
+      discountsRes.json(),
+      lookbookRes.json(),
+      customersRes.json(),
+      subsRes.json(),
+      msgsRes.json(),
+      settingsRes.json(),
+    ]);
+
+    if (oD.orders) setOrders(oD.orders);
+    if (pD.products) setProducts(pD.products);
+    if (cD.chapters) setChapters(cD.chapters);
+    if (dD.discounts) setDiscounts(dD.discounts);
+    if (lD.items) setLookbook(lD.items);
+    if (cuD.customers) setCustomers(cuD.customers);
+    if (sD.subscribers) setSubscribers(sD.subscribers);
+    if (mD.messages) setMessages(mD.messages);
+    if (stD.settings) setSettings(stD.settings);
   };
 
   useEffect(() => {
@@ -73,9 +193,7 @@ export default function AdminPage() {
       .then((res) => res.json())
       .then((data) => {
         setAuthenticated(Boolean(data.authenticated));
-        if (data.authenticated) {
-          loadData();
-        }
+        if (data.authenticated) loadAll();
       })
       .catch(() => setAuthenticated(false));
   }, []);
@@ -94,7 +212,7 @@ export default function AdminPage() {
       return;
     }
     setAuthenticated(true);
-    loadData();
+    loadAll();
   };
 
   const handleLogout = async () => {
@@ -103,88 +221,175 @@ export default function AdminPage() {
     setPasscode("");
   };
 
+  const stats = useMemo(() => {
+    const verifiedRevenue = orders
+      .filter((o) => o.paymentStatus === "VERIFIED" || o.paymentStatus === "PAID")
+      .reduce((sum, o) => sum + o.totalAmount, 0);
+    const pendingPayments = orders.filter(
+      (o) => o.paymentStatus === "PENDING_VERIFICATION"
+    ).length;
+    const lowStock = products.filter((p) => p.status === "AVAILABLE" && p.stock <= 5).length;
+    return {
+      verifiedRevenue,
+      pendingPayments,
+      totalOrders: orders.length,
+      totalProducts: products.length,
+      lowStock,
+      customersCount: customers.length,
+      subscribersCount: subscribers.length,
+    };
+  }, [orders, products, customers, subscribers]);
+
   const filteredOrders = useMemo(() => {
     return orders.filter((o) => {
-      if (orderFilter === "PENDING" && o.paymentStatus !== "PENDING_VERIFICATION") return false;
-      if (orderFilter === "VERIFIED" && o.paymentStatus !== "VERIFIED") return false;
-      if (orderFilter === "REJECTED" && o.paymentStatus !== "REJECTED") return false;
+      if (orderStatusFilter !== "ALL" && o.orderStatus !== orderStatusFilter) return false;
       if (orderSearch.trim()) {
         const q = orderSearch.toLowerCase();
-        if (
-          !o.id.toLowerCase().includes(q) &&
-          !o.customerName.toLowerCase().includes(q) &&
-          !o.customerPhone.toLowerCase().includes(q)
-        ) {
-          return false;
-        }
+        return (
+          o.id.toLowerCase().includes(q) ||
+          o.customerName.toLowerCase().includes(q) ||
+          o.customerPhone.toLowerCase().includes(q)
+        );
       }
       return true;
     });
-  }, [orders, orderFilter, orderSearch]);
+  }, [orders, orderSearch, orderStatusFilter]);
 
-  const stats = useMemo(() => {
-    const pending = orders.filter((o) => o.paymentStatus === "PENDING_VERIFICATION").length;
-    const verifiedRevenue = orders
-      .filter((o) => o.paymentStatus === "VERIFIED")
-      .reduce((sum, o) => sum + o.totalAmount, 0);
-    return {
-      pending,
-      verifiedRevenue,
-      totalOrders: orders.length,
-      totalProducts: products.length,
-    };
-  }, [orders, products]);
+  const openOrderModal = (o: Order) => {
+    setSelectedOrder(o);
+    setOrderCourier(o.courierName || "");
+    setOrderWaybill(o.waybillNumber || "");
+    setOrderTracking(o.trackingLink || "");
+    setOrderNote(o.adminNote || "");
+    setOrderStatusEdit(o.orderStatus);
+  };
 
-  const handleVerifyAction = async (
-    orderId: string,
-    action: "VERIFY" | "REJECT" | "UPDATE_STATUS",
-    orderStatus?: OrderStatus
+  const handleOrderAction = async (
+    action: "VERIFY" | "REJECT" | "UPDATE_LOGISTICS",
+    orderId: string
   ) => {
-    setActionLoading(true);
-    try {
-      const res = await fetch(`/api/orders/${orderId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action,
-          orderStatus,
-          adminNote: adminNote || undefined,
-        }),
-      });
-      const data = await res.json();
-      if (res.ok && data.order) {
-        setOrders((prev) => prev.map((o) => (o.id === orderId ? data.order : o)));
-        setSelectedOrder(data.order);
-      }
-    } finally {
-      setActionLoading(false);
+    const res = await fetch(`/api/orders/${orderId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action,
+        orderStatus: orderStatusEdit,
+        courierName: orderCourier,
+        waybillNumber: orderWaybill,
+        trackingLink: orderTracking,
+        adminNote: orderNote,
+      }),
+    });
+    const data = await res.json();
+    if (res.ok && data.order) {
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? data.order : o)));
+      setSelectedOrder(data.order);
+      showToast("Order updated");
+    } else {
+      showToast(data.error || "Update failed");
     }
   };
 
-  const handleCreateProduct = async (e: React.FormEvent) => {
+  const startNewProduct = () => {
+    setEditingProductId(null);
+    setPName("");
+    setPDesignCode("");
+    setPChapterSlug("the-origin");
+    setPType("OVERSIZED_TSHIRT");
+    setPShade("BLACK");
+    setPPrice("4500");
+    setPCostPrice("");
+    setPStock("20");
+    setPStatus("AVAILABLE");
+    setPFabric("Combed Cotton");
+    setPGsm("220 GSM (Target)");
+    setPFit("Oversized drop-shoulder fit");
+    setPMeaning("");
+    setPDesc("");
+    setPSizes("S, M, L, XL, 2XL");
+    setPColors("White, Black, Navy Blue, Red");
+    setPFrontImg("/images/products/oversized-tee-black-front.jpg");
+    setPBackImg("/images/products/oversized-tee-black-back.jpg");
+    setPStoryCard(false);
+    setPLimited(false);
+    setShowProductForm(true);
+  };
+
+  const startEditProduct = (p: Product) => {
+    setEditingProductId(p.id);
+    setPName(p.name);
+    setPDesignCode(p.designCode || "");
+    setPChapterSlug(p.chapterSlug || "the-origin");
+    setPType(p.productType || "OVERSIZED_TSHIRT");
+    setPShade(p.shade || "BLACK");
+    setPPrice(String(p.price));
+    setPCostPrice(p.costPrice !== undefined && p.costPrice !== null ? String(p.costPrice) : "");
+    setPStock(String(p.stock));
+    setPStatus(p.status || "AVAILABLE");
+    setPFabric(p.fabric || "");
+    setPGsm(p.gsm || "");
+    setPFit(p.fit || "");
+    setPMeaning(p.meaning || "");
+    setPDesc(p.description || "");
+    setPSizes(p.sizes.join(", "));
+    setPColors(p.colors.join(", "));
+    setPFrontImg(p.frontImage);
+    setPBackImg(p.backImage);
+    setPStoryCard(Boolean(p.includesStoryCard));
+    setPLimited(Boolean(p.isLimitedEdition));
+    setShowProductForm(true);
+  };
+
+  const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch("/api/products", {
-      method: "POST",
+    const ch = chapters.find((c) => c.slug === pChapterSlug);
+    const category: ProductCategory =
+      pType === "HOODIE" ? "HOODIES" : pType === "OVERSIZED_TSHIRT" ? "OVERSIZED" : "T-SHIRTS";
+
+    const payload = {
+      name: pName,
+      designCode: pDesignCode,
+      chapterSlug: pChapterSlug,
+      chapterName: ch ? `CHAPTER ${ch.number} — ${ch.name}` : "CHAPTER 01 — THE ORIGIN",
+      category,
+      productType: pType,
+      shade: pShade,
+      price: Number(pPrice),
+      costPrice: pCostPrice ? Number(pCostPrice) : null,
+      stock: Number(pStock),
+      status: pStatus,
+      fabric: pFabric,
+      gsm: pGsm,
+      fit: pFit,
+      meaning: pMeaning,
+      description: pDesc || "Premium KRYZOR dark luxury streetwear piece.",
+      sizes: pSizes
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      colors: pColors
+        .split(",")
+        .map((c) => c.trim())
+        .filter(Boolean),
+      frontImage: pFrontImg,
+      backImage: pBackImg,
+      includesStoryCard: pStoryCard,
+      isLimitedEdition: pLimited,
+    };
+
+    const url = editingProductId ? `/api/products/${editingProductId}` : "/api/products";
+    const method = editingProductId ? "PATCH" : "POST";
+
+    const res = await fetch(url, {
+      method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: newProdName,
-        category: newProdCat,
-        shade: newProdShade,
-        price: Number(newProdPrice),
-        fabric: newProdFabric,
-        frontImage: newProdFrontImg,
-        backImage: newProdBackImg,
-        description: newProdDesc || "Premium KRYZOR streetwear piece.",
-        sizes: ["S", "M", "L", "XL", "2XL"],
-        colors: [newProdShade === "WHITE" ? "Glacier White" : newProdShade === "NAVY" ? "Cobalt Navy" : "Obsidian Black"],
-        isNew: true,
-      }),
+      body: JSON.stringify(payload),
     });
+
     if (res.ok) {
-      setShowAddProduct(false);
-      setNewProdName("");
-      setNewProdDesc("");
-      await loadData();
+      setShowProductForm(false);
+      await loadAll();
+      showToast(editingProductId ? "Product updated" : "Product created");
     }
   };
 
@@ -192,7 +397,104 @@ export default function AdminPage() {
     const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
     if (res.ok) {
       setProducts((prev) => prev.filter((p) => p.id !== id));
+      showToast("Product deleted");
     }
+  };
+
+  const handleQuickStockUpdate = async (id: string, stock: number) => {
+    const res = await fetch(`/api/products/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ stock: Math.max(0, stock) }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setProducts((prev) => prev.map((p) => (p.id === id ? data.product : p)));
+      showToast("Stock updated");
+    }
+  };
+
+  const handleSaveChapter = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingChapter) return;
+    const res = await fetch(`/api/chapters/${editingChapter.slug}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(editingChapter),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setChapters((prev) =>
+        prev.map((c) => (c.slug === editingChapter.slug ? data.chapter : c))
+      );
+      setEditingChapter(null);
+      showToast("Chapter updated");
+    }
+  };
+
+  const handleCreateDiscount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await fetch("/api/discounts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        code: dCode,
+        type: dType,
+        value: Number(dValue),
+        minOrderAmount: Number(dMinOrder || 0),
+        maxUses: dMaxUses ? Number(dMaxUses) : null,
+        active: true,
+      }),
+    });
+    if (res.ok) {
+      setDCode("");
+      await loadAll();
+      showToast("Discount code created");
+    }
+  };
+
+  const handleToggleDiscount = async (d: DiscountCode) => {
+    const res = await fetch(`/api/discounts/${d.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ active: !d.active }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setDiscounts((prev) => prev.map((x) => (x.id === d.id ? data.discount : x)));
+    }
+  };
+
+  const handleDeleteDiscount = async (id: string) => {
+    const res = await fetch(`/api/discounts/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      setDiscounts((prev) => prev.filter((x) => x.id !== id));
+    }
+  };
+
+  const handleAddLookbook = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await fetch("/api/lookbook", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: lbTitle,
+        caption: lbCaption,
+        chapterSlug: lbChapter,
+        imageUrl: lbImage,
+      }),
+    });
+    if (res.ok) {
+      setLbTitle("");
+      setLbCaption("");
+      await loadAll();
+      showToast("Lookbook entry added");
+    }
+  };
+
+  const handleDeleteLookbook = async (id: string) => {
+    const res = await fetch(`/api/lookbook/${id}`, { method: "DELETE" });
+    if (res.ok) setLookbook((prev) => prev.filter((l) => l.id !== id));
   };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
@@ -204,14 +506,15 @@ export default function AdminPage() {
       body: JSON.stringify(settings),
     });
     if (res.ok) {
-      setSettingsSaved(true);
-      setTimeout(() => setSettingsSaved(false), 2500);
+      const data = await res.json();
+      setSettings(data.settings);
+      showToast("Settings saved");
     }
   };
 
   if (authenticated === null) {
     return (
-      <div className="min-h-screen bg-[#050507] flex items-center justify-center font-mono text-xs text-zinc-400">
+      <div className="min-h-screen bg-[#0D0D0D] flex items-center justify-center font-code text-xs text-[#BFC3C9]">
         Loading KRYZOR Admin...
       </div>
     );
@@ -219,25 +522,25 @@ export default function AdminPage() {
 
   if (!authenticated) {
     return (
-      <div className="min-h-screen bg-[#050507] flex items-center justify-center px-4">
-        <div className="w-full max-w-md bg-[#0b0b10] border border-white/15 p-8 space-y-6">
+      <div className="min-h-screen bg-[#0D0D0D] flex items-center justify-center px-4">
+        <div className="w-full max-w-md bg-[#121215] border border-[#363636] p-8 space-y-6">
           <div className="flex items-center gap-3">
-            <div className="p-3 bg-[#0095ff]/15 border border-[#0095ff]/40 text-[#0095ff]">
+            <div className="p-3 bg-[#14243D] border border-[#BFC3C9]/30 text-[#F5F5F5]">
               <Lock className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-[10px] font-mono tracking-[0.25em] text-[#0095ff] uppercase">
+              <span className="font-code text-[10px] tracking-[0.25em] text-[#BFC3C9] uppercase">
                 KRYZOR STUDIO
               </span>
-              <h1 className="font-[family-name:var(--font-bebas)] text-3xl tracking-wider text-white">
-                ADMIN VERIFICATION PORTAL
+              <h1 className="font-display text-2xl font-bold uppercase text-[#F5F5F5]">
+                ADMIN DASHBOARD
               </h1>
             </div>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-[11px] font-mono uppercase text-zinc-400 mb-1.5">
+              <label className="block font-code text-[11px] uppercase text-[#BFC3C9] mb-1.5">
                 Admin Passcode
               </label>
               <input
@@ -246,263 +549,243 @@ export default function AdminPage() {
                 value={passcode}
                 onChange={(e) => setPasscode(e.target.value)}
                 placeholder="Enter passcode"
-                className="w-full bg-[#050507] border border-white/15 px-4 py-3 text-sm font-mono text-white focus:outline-none focus:border-[#0095ff]"
+                className="w-full bg-[#0D0D0D] border border-[#363636] px-4 py-3 font-code text-sm text-[#F5F5F5] focus:outline-none focus:border-[#F5F5F5]"
               />
-              <p className="text-[11px] font-mono text-zinc-500 mt-2">
-                Default demo passcode: <span className="text-zinc-300">kryzor2026</span>
-              </p>
             </div>
-
-            {authError && (
-              <div className="p-3 bg-rose-500/15 border border-rose-500/40 text-xs font-mono text-rose-300">
-                {authError}
-              </div>
-            )}
-
+            {authError && <p className="font-code text-xs text-rose-400">{authError}</p>}
             <button
               type="submit"
-              className="w-full py-3.5 bg-[#0095ff] hover:bg-white hover:text-black text-white font-mono text-xs font-bold uppercase tracking-[0.2em] transition-colors cursor-pointer"
+              className="w-full py-3.5 bg-[#F5F5F5] hover:bg-[#BFC3C9] text-[#0D0D0D] font-subheading text-xs font-semibold uppercase tracking-[0.22em] cursor-pointer"
             >
-              UNLOCK DASHBOARD
+              UNLOCK ADMIN
             </button>
           </form>
 
-          <div className="pt-4 border-t border-white/10 text-center">
-            <Link href="/" className="text-xs font-mono text-zinc-400 hover:text-white">
-              ← Back to Storefront
-            </Link>
-          </div>
+          <Link
+            href="/"
+            className="block text-center font-code text-xs text-[#BFC3C9] hover:text-[#F5F5F5]"
+          >
+            ← Back to Storefront
+          </Link>
         </div>
       </div>
     );
   }
 
+  const navItems: { key: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { key: "overview", label: "Overview", icon: LayoutDashboard },
+    { key: "orders", label: `Orders (${orders.length})`, icon: ShoppingBag },
+    { key: "products", label: `Products (${products.length})`, icon: Package },
+    { key: "chapters", label: "Chapters (7)", icon: Layers },
+    { key: "inventory", label: "Inventory", icon: Boxes },
+    { key: "discounts", label: "Discounts", icon: Tag },
+    { key: "lookbook", label: "Lookbook", icon: ImageIcon },
+    { key: "customers", label: `Customers (${customers.length})`, icon: Users },
+    { key: "subscribers", label: "Subscribers & Inbox", icon: Mail },
+    { key: "settings", label: "Settings & Banners", icon: Settings },
+  ];
+
   return (
-    <div className="min-h-screen bg-[#050507] text-white flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-[#0D0D0D] text-[#F5F5F5] flex flex-col lg:flex-row">
       {/* Sidebar */}
-      <aside className="w-full lg:w-64 bg-[#09090d] border-b lg:border-b-0 lg:border-r border-white/10 p-5 flex flex-col justify-between">
-        <div>
-          <div className="flex items-center gap-3 pb-6 border-b border-white/10">
-            <img
-              src="/images/brand/icon-k-white.jpg"
-              alt="KRYZOR"
-              className="w-8 h-8 object-contain border border-white/15"
-            />
-            <div>
-              <span className="font-[family-name:var(--font-bebas)] text-2xl tracking-widest block leading-none">
-                KRYZOR
-              </span>
-              <span className="text-[10px] font-mono text-[#0095ff]">ADMIN PANEL</span>
-            </div>
+      <aside className="w-full lg:w-64 bg-[#121215] border-b lg:border-b-0 lg:border-r border-[#363636] flex flex-col">
+        <div className="p-6 border-b border-[#363636] flex items-center justify-between">
+          <div>
+            <p className="font-display text-lg font-bold tracking-[0.14em] uppercase">KRYZOR</p>
+            <p className="font-code text-[10px] uppercase tracking-[0.22em] text-[#BFC3C9]/70">
+              ADMIN CONSOLE
+            </p>
           </div>
-
-          <nav className="mt-6 space-y-1.5 font-mono text-xs">
-            <button
-              onClick={() => setActiveTab("orders")}
-              className={`w-full flex items-center justify-between px-3.5 py-2.5 transition-colors cursor-pointer ${
-                activeTab === "orders"
-                  ? "bg-[#0095ff] text-white font-bold"
-                  : "text-zinc-400 hover:bg-white/5 hover:text-white"
-              }`}
-            >
-              <span className="flex items-center gap-2.5">
-                <ShoppingBag className="w-4 h-4" />
-                Order Management
-              </span>
-              {stats.pending > 0 && (
-                <span className="px-1.5 py-0.5 text-[10px] bg-amber-400 text-black font-bold rounded-sm">
-                  {stats.pending}
-                </span>
-              )}
-            </button>
-
-            <button
-              onClick={() => setActiveTab("products")}
-              className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 transition-colors cursor-pointer ${
-                activeTab === "products"
-                  ? "bg-[#0095ff] text-white font-bold"
-                  : "text-zinc-400 hover:bg-white/5 hover:text-white"
-              }`}
-            >
-              <Package className="w-4 h-4" />
-              <span>Products</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab("settings")}
-              className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 transition-colors cursor-pointer ${
-                activeTab === "settings"
-                  ? "bg-[#0095ff] text-white font-bold"
-                  : "text-zinc-400 hover:bg-white/5 hover:text-white"
-              }`}
-            >
-              <Settings className="w-4 h-4" />
-              <span>Bank & Drop Settings</span>
-            </button>
-          </nav>
-        </div>
-
-        <div className="pt-6 border-t border-white/10 space-y-2 font-mono text-xs mt-6">
           <Link
             href="/"
-            className="flex items-center gap-2 px-3.5 py-2 text-zinc-400 hover:text-white"
+            className="font-code text-[10px] uppercase tracking-wider text-[#BFC3C9] hover:text-[#F5F5F5]"
           >
-            <ExternalLink className="w-4 h-4" />
-            <span>View Storefront</span>
+            STORE ↗
           </Link>
+        </div>
+
+        <nav className="p-3 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible flex-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setActiveTab(item.key)}
+                className={`flex items-center gap-3 px-3.5 py-2.5 text-left font-code text-xs uppercase tracking-wider whitespace-nowrap transition-colors cursor-pointer ${
+                  activeTab === item.key
+                    ? "bg-[#F5F5F5] text-[#0D0D0D] font-semibold"
+                    : "text-[#BFC3C9] hover:bg-white/5 hover:text-[#F5F5F5]"
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="p-4 border-t border-[#363636] hidden lg:block">
           <button
+            type="button"
             onClick={handleLogout}
-            className="w-full flex items-center gap-2 px-3.5 py-2 text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 py-2.5 border border-[#363636] hover:border-[#F5F5F5] font-code text-xs uppercase tracking-wider text-[#BFC3C9] hover:text-[#F5F5F5] cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
-            <span>Sign Out</span>
+            <span>SIGN OUT</span>
           </button>
         </div>
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 p-5 sm:p-8 overflow-x-hidden">
-        {/* KPI Row */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <div className="p-4 bg-[#0b0b10] border border-amber-500/30">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-amber-400">
-              Pending Slip Checks
-            </span>
-            <div className="font-[family-name:var(--font-bebas)] text-4xl mt-1 text-white">
-              {stats.pending}
-            </div>
+      <main className="flex-1 p-6 sm:p-8 lg:p-10 overflow-y-auto">
+        {toast && (
+          <div className="fixed bottom-6 right-6 z-50 px-5 py-3 bg-[#14243D] border border-[#F5F5F5] font-code text-xs uppercase tracking-wider text-[#F5F5F5] shadow-2xl">
+            {toast}
           </div>
-          <div className="p-4 bg-[#0b0b10] border border-white/10">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">
-              Verified Revenue
-            </span>
-            <div className="font-[family-name:var(--font-bebas)] text-4xl mt-1 text-emerald-400">
-              LKR {stats.verifiedRevenue.toLocaleString()}
-            </div>
-          </div>
-          <div className="p-4 bg-[#0b0b10] border border-white/10">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">
-              Total Orders
-            </span>
-            <div className="font-[family-name:var(--font-bebas)] text-4xl mt-1 text-white">
-              {stats.totalOrders}
-            </div>
-          </div>
-          <div className="p-4 bg-[#0b0b10] border border-white/10">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">
-              Active Products
-            </span>
-            <div className="font-[family-name:var(--font-bebas)] text-4xl mt-1 text-white">
-              {stats.totalProducts}
-            </div>
-          </div>
-        </div>
+        )}
 
-        {/* ORDERS TAB */}
+        {/* OVERVIEW */}
+        {activeTab === "overview" && (
+          <div className="space-y-8">
+            <h1 className="font-display text-3xl font-bold uppercase">DASHBOARD OVERVIEW</h1>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              <div className="p-6 bg-[#121215] border border-[#363636]">
+                <p className="font-code text-[10px] uppercase tracking-widest text-[#BFC3C9]">
+                  VERIFIED REVENUE
+                </p>
+                <p className="font-display text-3xl font-bold mt-2">
+                  LKR {stats.verifiedRevenue.toLocaleString()}
+                </p>
+              </div>
+              <div className="p-6 bg-[#121215] border border-[#363636]">
+                <p className="font-code text-[10px] uppercase tracking-widest text-[#BFC3C9]">
+                  PENDING VERIFICATION
+                </p>
+                <p className="font-display text-3xl font-bold mt-2 text-amber-400">
+                  {stats.pendingPayments}
+                </p>
+              </div>
+              <div className="p-6 bg-[#121215] border border-[#363636]">
+                <p className="font-code text-[10px] uppercase tracking-widest text-[#BFC3C9]">
+                  LOW STOCK ALERTS (≤5)
+                </p>
+                <p className="font-display text-3xl font-bold mt-2 text-rose-400">
+                  {stats.lowStock}
+                </p>
+              </div>
+              <div className="p-6 bg-[#121215] border border-[#363636]">
+                <p className="font-code text-[10px] uppercase tracking-widest text-[#BFC3C9]">
+                  SUBSCRIBERS / CUSTOMERS
+                </p>
+                <p className="font-display text-3xl font-bold mt-2">
+                  {stats.subscribersCount} / {stats.customersCount}
+                </p>
+              </div>
+            </div>
+
+            <div className="p-6 bg-[#121215] border border-[#363636] space-y-4">
+              <h2 className="font-subheading text-xs font-semibold uppercase tracking-[0.22em]">
+                SEVEN CHAPTERS STATUS
+              </h2>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {chapters.map((ch) => (
+                  <div
+                    key={ch.slug}
+                    className="p-4 bg-[#0D0D0D] border border-[#363636]/80 flex items-center justify-between"
+                  >
+                    <div>
+                      <p className="font-code text-[10px] text-[#BFC3C9]">CH {ch.number}</p>
+                      <p className="font-display text-sm font-semibold">{ch.name}</p>
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 font-code text-[10px] uppercase border ${
+                        ch.status === "AVAILABLE"
+                          ? "bg-[#F5F5F5] text-[#0D0D0D] border-[#F5F5F5] font-semibold"
+                          : "border-[#363636] text-[#BFC3C9]"
+                      }`}
+                    >
+                      {ch.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ORDERS */}
         {activeTab === "orders" && (
-          <div className="space-y-5">
+          <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <h1 className="font-[family-name:var(--font-bebas)] text-4xl tracking-wide">
-                ORDER MANAGEMENT
-              </h1>
-
-              <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-display text-3xl font-bold uppercase">ORDERS &amp; FULFILLMENT</h1>
+              <div className="flex flex-wrap gap-2">
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-[#BFC3C9]/60 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={orderSearch}
                     onChange={(e) => setOrderSearch(e.target.value)}
                     placeholder="Search ID, name, phone..."
-                    className="bg-[#0b0b10] border border-white/15 pl-8 pr-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-[#0095ff]"
+                    className="bg-[#121215] border border-[#363636] pl-9 pr-3 py-2 font-code text-xs text-[#F5F5F5]"
                   />
                 </div>
-
-                {(["ALL", "PENDING", "VERIFIED", "REJECTED"] as const).map((f) => (
-                  <button
-                    key={f}
-                    onClick={() => setOrderFilter(f)}
-                    className={`px-3 py-2 text-[11px] font-mono uppercase border cursor-pointer ${
-                      orderFilter === f
-                        ? "bg-white text-black border-white font-bold"
-                        : "bg-[#0b0b10] text-zinc-400 border-white/15"
-                    }`}
-                  >
-                    {f}
-                  </button>
-                ))}
+                <select
+                  value={orderStatusFilter}
+                  onChange={(e) => setOrderStatusFilter(e.target.value)}
+                  className="bg-[#121215] border border-[#363636] px-3 py-2 font-code text-xs uppercase text-[#F5F5F5]"
+                >
+                  <option value="ALL">ALL STATUSES</option>
+                  {ORDER_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
-            {/* Table */}
-            <div className="bg-[#0b0b10] border border-white/10 overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs font-mono">
-                <thead>
-                  <tr className="border-b border-white/10 text-zinc-500 uppercase bg-[#08080c]">
-                    <th className="py-3.5 px-4">Order ID</th>
-                    <th className="py-3.5 px-4">Date</th>
-                    <th className="py-3.5 px-4">Customer</th>
-                    <th className="py-3.5 px-4">Items</th>
-                    <th className="py-3.5 px-4">Amount</th>
-                    <th className="py-3.5 px-4">Paid</th>
-                    <th className="py-3.5 px-4">Status</th>
-                    <th className="py-3.5 px-4 text-right">Action</th>
+            <div className="overflow-x-auto bg-[#121215] border border-[#363636]">
+              <table className="w-full text-left font-code text-xs">
+                <thead className="border-b border-[#363636] text-[#BFC3C9]">
+                  <tr>
+                    <th className="p-4">ORDER ID</th>
+                    <th className="p-4">CUSTOMER</th>
+                    <th className="p-4">TOTAL</th>
+                    <th className="p-4">PAYMENT</th>
+                    <th className="p-4">ORDER STATUS</th>
+                    <th className="p-4">ACTION</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/10">
-                  {filteredOrders.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="py-12 text-center text-zinc-500">
-                        No orders found. Place a test order from Checkout to see slip verification here.
+                <tbody className="divide-y divide-[#363636]/50">
+                  {filteredOrders.map((o) => (
+                    <tr key={o.id} className="hover:bg-white/[0.02]">
+                      <td className="p-4 font-semibold">{o.id}</td>
+                      <td className="p-4">
+                        <p className="text-[#F5F5F5]">{o.customerName}</p>
+                        <p className="text-[#BFC3C9]/70">{o.customerPhone}</p>
+                      </td>
+                      <td className="p-4">LKR {o.totalAmount.toLocaleString()}</td>
+                      <td className="p-4">{o.paymentStatus}</td>
+                      <td className="p-4">{o.orderStatus}</td>
+                      <td className="p-4">
+                        <button
+                          type="button"
+                          onClick={() => openOrderModal(o)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#363636] hover:border-[#F5F5F5] cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>MANAGE</span>
+                        </button>
                       </td>
                     </tr>
-                  ) : (
-                    filteredOrders.map((order) => (
-                      <tr key={order.id} className="hover:bg-white/[0.02]">
-                        <td className="py-3.5 px-4 font-bold text-white">{order.id}</td>
-                        <td className="py-3.5 px-4 text-zinc-400">
-                          {new Date(order.createdAt).toLocaleDateString()}
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <div className="text-white">{order.customerName}</div>
-                          <div className="text-[10px] text-zinc-500">{order.customerPhone}</div>
-                        </td>
-                        <td className="py-3.5 px-4 text-zinc-300">
-                          {order.items.reduce((s, i) => s + i.quantity, 0)}
-                        </td>
-                        <td className="py-3.5 px-4 font-bold text-white">
-                          LKR {order.totalAmount.toLocaleString()}
-                        </td>
-                        <td className="py-3.5 px-4">
-                          {order.paymentStatus === "VERIFIED" ? (
-                            <span className="px-2 py-0.5 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                              Yes
-                            </span>
-                          ) : order.paymentStatus === "REJECTED" ? (
-                            <span className="px-2 py-0.5 bg-rose-500/15 text-rose-400 border border-rose-500/30">
-                              Rejected
-                            </span>
-                          ) : (
-                            <span className="px-2 py-0.5 bg-amber-500/15 text-amber-400 border border-amber-500/30">
-                              Pending
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-3.5 px-4 text-zinc-300">{order.orderStatus}</td>
-                        <td className="py-3.5 px-4 text-right">
-                          <button
-                            onClick={() => {
-                              setSelectedOrder(order);
-                              setAdminNote(order.adminNote || "");
-                            }}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0095ff] hover:bg-white hover:text-black text-white text-[11px] font-bold uppercase cursor-pointer"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>Inspect Slip</span>
-                          </button>
-                        </td>
-                      </tr>
-                    ))
+                  ))}
+                  {filteredOrders.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="p-8 text-center text-[#BFC3C9]">
+                        No orders found.
+                      </td>
+                    </tr>
                   )}
                 </tbody>
               </table>
@@ -510,150 +793,248 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* PRODUCTS TAB */}
+        {/* PRODUCTS */}
         {activeTab === "products" && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <h1 className="font-[family-name:var(--font-bebas)] text-4xl tracking-wide">
-                PRODUCT CATALOG
-              </h1>
+            <div className="flex items-center justify-between gap-4">
+              <h1 className="font-display text-3xl font-bold uppercase">PRODUCTS</h1>
               <button
-                onClick={() => setShowAddProduct(!showAddProduct)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0095ff] text-white font-mono text-xs font-bold uppercase cursor-pointer"
+                type="button"
+                onClick={startNewProduct}
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#F5F5F5] text-[#0D0D0D] hover:bg-[#BFC3C9] font-code text-xs font-semibold uppercase tracking-wider cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>Add Product</span>
+                <span>ADD PRODUCT</span>
               </button>
             </div>
 
-            {showAddProduct && (
+            {showProductForm && (
               <form
-                onSubmit={handleCreateProduct}
-                className="p-6 bg-[#0b0b10] border border-[#0095ff]/40 grid sm:grid-cols-2 gap-4 text-xs font-mono"
+                onSubmit={handleSaveProduct}
+                className="p-6 bg-[#121215] border border-[#F5F5F5]/40 space-y-4"
               >
-                <div>
-                  <label className="block text-zinc-400 mb-1">Product Name *</label>
+                <h2 className="font-subheading text-xs font-semibold uppercase tracking-[0.2em]">
+                  {editingProductId ? "EDIT PRODUCT" : "CREATE NEW PRODUCT"}
+                </h2>
+                <div className="grid sm:grid-cols-3 gap-4">
                   <input
-                    type="text"
                     required
-                    value={newProdName}
-                    onChange={(e) => setNewProdName(e.target.value)}
-                    placeholder="KRYZOR STEALTH TEE"
-                    className="w-full bg-[#050507] border border-white/15 px-3 py-2 text-white"
+                    value={pName}
+                    onChange={(e) => setPName(e.target.value)}
+                    placeholder="Product Name (e.g. BEGIN — OVERSIZED T-SHIRT)"
+                    className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
                   />
+                  <input
+                    value={pDesignCode}
+                    onChange={(e) => setPDesignCode(e.target.value)}
+                    placeholder="Design Code (e.g. OR-01)"
+                    className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs font-code uppercase"
+                  />
+                  <select
+                    value={pChapterSlug}
+                    onChange={(e) => setPChapterSlug(e.target.value)}
+                    className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs font-code"
+                  >
+                    {chapters.map((c) => (
+                      <option key={c.slug} value={c.slug}>
+                        CH {c.number} — {c.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-                <div>
-                  <label className="block text-zinc-400 mb-1">Price (LKR) *</label>
+
+                <div className="grid sm:grid-cols-4 gap-4">
+                  <select
+                    value={pType}
+                    onChange={(e) => setPType(e.target.value as ProductType)}
+                    className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs font-code"
+                  >
+                    <option value="OVERSIZED_TSHIRT">Oversized T-Shirt</option>
+                    <option value="REGULAR_TSHIRT">Regular T-Shirt</option>
+                    <option value="HOODIE">Hoodie</option>
+                  </select>
+                  <select
+                    value={pStatus}
+                    onChange={(e) => setPStatus(e.target.value as ProductStatus)}
+                    className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs font-code"
+                  >
+                    {PRODUCT_STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        Status: {s}
+                      </option>
+                    ))}
+                  </select>
                   <input
                     type="number"
                     required
-                    value={newProdPrice}
-                    onChange={(e) => setNewProdPrice(e.target.value)}
-                    className="w-full bg-[#050507] border border-white/15 px-3 py-2 text-white"
+                    value={pPrice}
+                    onChange={(e) => setPPrice(e.target.value)}
+                    placeholder="Selling Price (LKR)"
+                    className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs font-code"
+                  />
+                  <input
+                    type="number"
+                    value={pCostPrice}
+                    onChange={(e) => setPCostPrice(e.target.value)}
+                    placeholder="Cost Price (Private, LKR)"
+                    className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs font-code"
                   />
                 </div>
-                <div>
-                  <label className="block text-zinc-400 mb-1">Category</label>
-                  <select
-                    value={newProdCat}
-                    onChange={(e) => setNewProdCat(e.target.value as ProductCategory)}
-                    className="w-full bg-[#050507] border border-white/15 px-3 py-2 text-white"
-                  >
-                    <option value="T-SHIRTS">T-SHIRTS</option>
-                    <option value="OVERSIZED">OVERSIZED</option>
-                    <option value="HOODIES">HOODIES</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-zinc-400 mb-1">Shade</label>
-                  <select
-                    value={newProdShade}
-                    onChange={(e) => setNewProdShade(e.target.value as ProductShade)}
-                    className="w-full bg-[#050507] border border-white/15 px-3 py-2 text-white"
-                  >
-                    <option value="BLACK">BLACK</option>
-                    <option value="WHITE">WHITE</option>
-                    <option value="NAVY">NAVY</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-zinc-400 mb-1">Front Image Path</label>
+
+                <div className="grid sm:grid-cols-4 gap-4">
                   <input
-                    type="text"
+                    type="number"
+                    value={pStock}
+                    onChange={(e) => setPStock(e.target.value)}
+                    placeholder="Stock Qty"
+                    className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs font-code"
+                  />
+                  <input
+                    value={pFabric}
+                    onChange={(e) => setPFabric(e.target.value)}
+                    placeholder="Fabric Composition"
+                    className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
+                  />
+                  <input
+                    value={pGsm}
+                    onChange={(e) => setPGsm(e.target.value)}
+                    placeholder="GSM (e.g. 220 GSM)"
+                    className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
+                  />
+                  <input
+                    value={pFit}
+                    onChange={(e) => setPFit(e.target.value)}
+                    placeholder="Fit Info"
+                    className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
+                  />
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <input
+                    value={pSizes}
+                    onChange={(e) => setPSizes(e.target.value)}
+                    placeholder="Sizes (comma separated: S, M, L, XL)"
+                    className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs font-code"
+                  />
+                  <input
+                    value={pColors}
+                    onChange={(e) => setPColors(e.target.value)}
+                    placeholder="Colors (comma separated)"
+                    className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
+                  />
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <input
                     required
-                    value={newProdFrontImg}
-                    onChange={(e) => setNewProdFrontImg(e.target.value)}
-                    className="w-full bg-[#050507] border border-white/15 px-3 py-2 text-white"
+                    value={pFrontImg}
+                    onChange={(e) => setPFrontImg(e.target.value)}
+                    placeholder="Front Image URL"
+                    className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs font-code"
                   />
-                </div>
-                <div>
-                  <label className="block text-zinc-400 mb-1">Back Image Path</label>
                   <input
-                    type="text"
-                    value={newProdBackImg}
-                    onChange={(e) => setNewProdBackImg(e.target.value)}
-                    className="w-full bg-[#050507] border border-white/15 px-3 py-2 text-white"
+                    value={pBackImg}
+                    onChange={(e) => setPBackImg(e.target.value)}
+                    placeholder="Back Image URL"
+                    className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs font-code"
                   />
                 </div>
-                <div className="sm:col-span-2">
-                  <label className="block text-zinc-400 mb-1">Fabric Spec</label>
-                  <input
-                    type="text"
-                    value={newProdFabric}
-                    onChange={(e) => setNewProdFabric(e.target.value)}
-                    className="w-full bg-[#050507] border border-white/15 px-3 py-2 text-white"
-                  />
+
+                <input
+                  value={pMeaning}
+                  onChange={(e) => setPMeaning(e.target.value)}
+                  placeholder="Product Meaning (story behind this design)"
+                  className="w-full bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
+                />
+                <textarea
+                  rows={2}
+                  value={pDesc}
+                  onChange={(e) => setPDesc(e.target.value)}
+                  placeholder="Product Description"
+                  className="w-full bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
+                />
+
+                <div className="flex flex-wrap gap-6 text-xs font-code">
+                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={pStoryCard}
+                      onChange={(e) => setPStoryCard(e.target.checked)}
+                    />
+                    <span>Includes Chapter Story Card</span>
+                  </label>
+                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={pLimited}
+                      onChange={(e) => setPLimited(e.target.checked)}
+                    />
+                    <span>Limited Edition</span>
+                  </label>
                 </div>
-                <div className="sm:col-span-2">
-                  <label className="block text-zinc-400 mb-1">Description</label>
-                  <textarea
-                    rows={2}
-                    value={newProdDesc}
-                    onChange={(e) => setNewProdDesc(e.target.value)}
-                    className="w-full bg-[#050507] border border-white/15 px-3 py-2 text-white"
-                  />
-                </div>
-                <div className="sm:col-span-2 flex justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowAddProduct(false)}
-                    className="px-4 py-2 border border-white/15 text-zinc-400 cursor-pointer"
-                  >
-                    Cancel
-                  </button>
+
+                <div className="flex gap-3">
                   <button
                     type="submit"
-                    className="px-5 py-2 bg-white text-black font-bold uppercase cursor-pointer"
+                    className="px-6 py-2.5 bg-[#F5F5F5] text-[#0D0D0D] font-code text-xs font-semibold uppercase cursor-pointer"
                   >
-                    Save Product
+                    SAVE PRODUCT
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowProductForm(false)}
+                    className="px-6 py-2.5 border border-[#363636] font-code text-xs uppercase cursor-pointer"
+                  >
+                    CANCEL
                   </button>
                 </div>
               </form>
             )}
 
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {products.map((p) => (
-                <div key={p.id} className="bg-[#0b0b10] border border-white/10 p-4 flex gap-4">
-                  <img
-                    src={p.frontImage}
-                    alt={p.name}
-                    className="w-20 h-24 object-cover border border-white/10"
-                  />
-                  <div className="flex-1 flex flex-col justify-between">
-                    <div>
-                      <span className="text-[10px] font-mono text-[#0095ff]">
-                        {p.category} • {p.shade}
-                      </span>
-                      <h3 className="text-xs font-bold uppercase text-white mt-0.5">{p.name}</h3>
-                      <p className="text-xs font-mono text-zinc-300 mt-1">
-                        LKR {p.price.toLocaleString()}
+                <div
+                  key={p.id}
+                  className="bg-[#121215] border border-[#363636] p-4 flex flex-col justify-between gap-4"
+                >
+                  <div className="flex gap-4">
+                    <img
+                      src={p.frontImage}
+                      alt={p.name}
+                      className="w-20 h-24 object-cover bg-[#0D0D0D] border border-[#363636]"
+                    />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p className="font-code text-[10px] text-[#BFC3C9]">
+                        {p.designCode || p.category} • {p.status}
                       </p>
+                      <h3 className="font-display text-sm font-semibold line-clamp-2">{p.name}</h3>
+                      <p className="font-code text-xs text-[#F5F5F5]">
+                        Sell: LKR {p.price.toLocaleString()}
+                      </p>
+                      {p.costPrice !== undefined && p.costPrice !== null && (
+                        <p className="font-code text-[11px] text-[#BFC3C9]/70">
+                          Cost: LKR {p.costPrice.toLocaleString()} (Private)
+                        </p>
+                      )}
+                      <p className="font-code text-[11px] text-[#BFC3C9]">Stock: {p.stock}</p>
                     </div>
+                  </div>
+                  <div className="flex items-center justify-between pt-3 border-t border-[#363636]/60">
                     <button
-                      onClick={() => handleDeleteProduct(p.id)}
-                      className="self-start inline-flex items-center gap-1 text-[11px] font-mono text-rose-400 hover:text-rose-300 cursor-pointer"
+                      type="button"
+                      onClick={() => startEditProduct(p)}
+                      className="inline-flex items-center gap-1.5 font-code text-xs text-[#F5F5F5] hover:underline cursor-pointer"
                     >
-                      <Trash2 className="w-3.5 h-3.5" /> Remove
+                      <Edit3 className="w-3.5 h-3.5" />
+                      <span>EDIT</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteProduct(p.id)}
+                      className="inline-flex items-center gap-1 font-code text-xs text-rose-400 hover:underline cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>DELETE</span>
                     </button>
                   </div>
                 </div>
@@ -662,292 +1043,717 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* SETTINGS TAB */}
-        {activeTab === "settings" && settings && (
-          <div className="max-w-2xl space-y-6">
-            <h1 className="font-[family-name:var(--font-bebas)] text-4xl tracking-wide">
-              BANK ACCOUNT & DROP SETTINGS
-            </h1>
+        {/* CHAPTERS */}
+        {activeTab === "chapters" && (
+          <div className="space-y-6">
+            <h1 className="font-display text-3xl font-bold uppercase">THE SEVEN CHAPTERS</h1>
+            <p className="text-sm text-[#BFC3C9]">
+              Activate or edit any chapter individually without editing source code.
+            </p>
 
-            <form
-              onSubmit={handleSaveSettings}
-              className="p-6 bg-[#0b0b10] border border-white/10 space-y-4 text-xs font-mono"
-            >
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-zinc-400 mb-1">Bank Name</label>
-                  <input
-                    type="text"
-                    value={settings.bankName}
-                    onChange={(e) => setSettings({ ...settings, bankName: e.target.value })}
-                    className="w-full bg-[#050507] border border-white/15 px-3 py-2.5 text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-zinc-400 mb-1">Branch Name</label>
-                  <input
-                    type="text"
-                    value={settings.branchName}
-                    onChange={(e) => setSettings({ ...settings, branchName: e.target.value })}
-                    className="w-full bg-[#050507] border border-white/15 px-3 py-2.5 text-white"
-                  />
-                </div>
-              </div>
-
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-zinc-400 mb-1">Account Holder Name</label>
-                  <input
-                    type="text"
-                    value={settings.accountName}
-                    onChange={(e) => setSettings({ ...settings, accountName: e.target.value })}
-                    className="w-full bg-[#050507] border border-white/15 px-3 py-2.5 text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-zinc-400 mb-1">Account Number</label>
-                  <input
-                    type="text"
-                    value={settings.accountNumber}
-                    onChange={(e) => setSettings({ ...settings, accountNumber: e.target.value })}
-                    className="w-full bg-[#050507] border border-white/15 px-3 py-2.5 text-white"
-                  />
-                </div>
-              </div>
-
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-zinc-400 mb-1">Delivery Fee (LKR)</label>
-                  <input
-                    type="number"
-                    value={settings.shippingFee}
+            {editingChapter && (
+              <form
+                onSubmit={handleSaveChapter}
+                className="p-6 bg-[#121215] border border-[#F5F5F5]/40 space-y-4"
+              >
+                <h2 className="font-subheading text-xs font-semibold uppercase tracking-widest">
+                  EDIT CHAPTER {editingChapter.number} — {editingChapter.name}
+                </h2>
+                <div className="grid sm:grid-cols-3 gap-4">
+                  <select
+                    value={editingChapter.status}
                     onChange={(e) =>
-                      setSettings({ ...settings, shippingFee: Number(e.target.value) })
+                      setEditingChapter({
+                        ...editingChapter,
+                        status: e.target.value as ChapterStatus,
+                      })
                     }
-                    className="w-full bg-[#050507] border border-white/15 px-3 py-2.5 text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-zinc-400 mb-1">Free Shipping Over (LKR)</label>
+                    className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 font-code text-xs"
+                  >
+                    {CHAPTER_STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        Status: {s}
+                      </option>
+                    ))}
+                  </select>
                   <input
-                    type="number"
-                    value={settings.freeShippingOver}
+                    value={editingChapter.slogan}
                     onChange={(e) =>
-                      setSettings({ ...settings, freeShippingOver: Number(e.target.value) })
+                      setEditingChapter({ ...editingChapter, slogan: e.target.value })
                     }
-                    className="w-full bg-[#050507] border border-white/15 px-3 py-2.5 text-white"
+                    placeholder="Slogan"
+                    className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
+                  />
+                  <input
+                    value={editingChapter.releaseLabel || ""}
+                    onChange={(e) =>
+                      setEditingChapter({ ...editingChapter, releaseLabel: e.target.value })
+                    }
+                    placeholder="Release Label (e.g. DROP 001)"
+                    className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs font-code"
                   />
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-zinc-400 mb-1">Drop Banner Title</label>
                 <input
-                  type="text"
-                  value={settings.dropTitle}
-                  onChange={(e) => setSettings({ ...settings, dropTitle: e.target.value })}
-                  className="w-full bg-[#050507] border border-white/15 px-3 py-2.5 text-white"
+                  value={editingChapter.meaning}
+                  onChange={(e) =>
+                    setEditingChapter({ ...editingChapter, meaning: e.target.value })
+                  }
+                  placeholder="Meaning"
+                  className="w-full bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
                 />
-              </div>
+                <textarea
+                  rows={3}
+                  value={editingChapter.story}
+                  onChange={(e) =>
+                    setEditingChapter({ ...editingChapter, story: e.target.value })
+                  }
+                  placeholder="Full Chapter Story"
+                  className="w-full bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
+                />
+                <input
+                  value={editingChapter.coverImage || ""}
+                  onChange={(e) =>
+                    setEditingChapter({ ...editingChapter, coverImage: e.target.value })
+                  }
+                  placeholder="Cover Image URL"
+                  className="w-full bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs font-code"
+                />
+                <div className="flex gap-3">
+                  <button
+                    type="submit"
+                    className="px-6 py-2.5 bg-[#F5F5F5] text-[#0D0D0D] font-code text-xs font-semibold uppercase cursor-pointer"
+                  >
+                    SAVE CHAPTER
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingChapter(null)}
+                    className="px-6 py-2.5 border border-[#363636] font-code text-xs uppercase cursor-pointer"
+                  >
+                    CANCEL
+                  </button>
+                </div>
+              </form>
+            )}
 
-              <div className="pt-2 flex items-center gap-4">
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-[#0095ff] hover:bg-white hover:text-black text-white font-bold uppercase cursor-pointer"
+            <div className="space-y-3">
+              {chapters.map((ch) => (
+                <div
+                  key={ch.slug}
+                  className="p-5 bg-[#121215] border border-[#363636] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
-                  <Save className="w-4 h-4" />
-                  <span>Save Settings</span>
-                </button>
-                {settingsSaved && (
-                  <span className="text-emerald-400 flex items-center gap-1">
-                    <CheckCircle2 className="w-4 h-4" /> Saved!
-                  </span>
+                  <div>
+                    <p className="font-code text-xs text-[#BFC3C9]">
+                      CHAPTER {ch.number} • {ch.slug} • {ch.subDesigns.length} SUB-DESIGNS
+                    </p>
+                    <h3 className="font-display text-lg font-bold">{ch.name}</h3>
+                    <p className="text-xs text-[#BFC3C9]/80">{ch.slogan} — {ch.meaning}</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={`px-3 py-1 font-code text-xs uppercase border ${
+                        ch.status === "AVAILABLE"
+                          ? "bg-[#F5F5F5] text-[#0D0D0D] border-[#F5F5F5] font-semibold"
+                          : "border-[#363636] text-[#BFC3C9]"
+                      }`}
+                    >
+                      {ch.status}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setEditingChapter(ch)}
+                      className="px-4 py-1.5 border border-[#363636] hover:border-[#F5F5F5] font-code text-xs uppercase cursor-pointer"
+                    >
+                      EDIT
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* INVENTORY */}
+        {activeTab === "inventory" && (
+          <div className="space-y-6">
+            <h1 className="font-display text-3xl font-bold uppercase">INVENTORY MANAGEMENT</h1>
+            <div className="bg-[#121215] border border-[#363636] divide-y divide-[#363636]/60">
+              {products.map((p) => (
+                <div
+                  key={p.id}
+                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                >
+                  <div>
+                    <p className="font-code text-[10px] text-[#BFC3C9]">
+                      {p.designCode || p.id} • {p.status}
+                    </p>
+                    <p className="font-display text-sm font-semibold">{p.name}</p>
+                  </div>
+                  <div className="flex items-center gap-3 font-code text-xs">
+                    <span className="text-[#BFC3C9]">STOCK:</span>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickStockUpdate(p.id, p.stock - 1)}
+                      className="w-8 h-8 border border-[#363636] hover:border-[#F5F5F5] cursor-pointer"
+                    >
+                      -
+                    </button>
+                    <span className="w-10 text-center font-semibold">{p.stock}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickStockUpdate(p.id, p.stock + 1)}
+                      className="w-8 h-8 border border-[#363636] hover:border-[#F5F5F5] cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* DISCOUNTS */}
+        {activeTab === "discounts" && (
+          <div className="space-y-6">
+            <h1 className="font-display text-3xl font-bold uppercase">DISCOUNT CODES</h1>
+            <form
+              onSubmit={handleCreateDiscount}
+              className="p-6 bg-[#121215] border border-[#363636] grid sm:grid-cols-5 gap-3"
+            >
+              <input
+                required
+                value={dCode}
+                onChange={(e) => setDCode(e.target.value.toUpperCase())}
+                placeholder="CODE (e.g. ORIGIN10)"
+                className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 font-code text-xs uppercase"
+              />
+              <select
+                value={dType}
+                onChange={(e) => setDType(e.target.value as "PERCENTAGE" | "FIXED_LKR")}
+                className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 font-code text-xs"
+              >
+                <option value="PERCENTAGE">Percentage (%)</option>
+                <option value="FIXED_LKR">Fixed (LKR)</option>
+              </select>
+              <input
+                type="number"
+                required
+                value={dValue}
+                onChange={(e) => setDValue(e.target.value)}
+                placeholder="Value"
+                className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 font-code text-xs"
+              />
+              <input
+                type="number"
+                value={dMinOrder}
+                onChange={(e) => setDMinOrder(e.target.value)}
+                placeholder="Min Order (LKR)"
+                className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 font-code text-xs"
+              />
+              <button
+                type="submit"
+                className="bg-[#F5F5F5] text-[#0D0D0D] font-code text-xs font-semibold uppercase cursor-pointer"
+              >
+                CREATE CODE
+              </button>
+            </form>
+
+            <div className="space-y-3">
+              {discounts.map((d) => (
+                <div
+                  key={d.id}
+                  className="p-4 bg-[#121215] border border-[#363636] flex items-center justify-between gap-4 font-code text-xs"
+                >
+                  <div>
+                    <p className="font-semibold text-sm">{d.code}</p>
+                    <p className="text-[#BFC3C9]">
+                      {d.type === "PERCENTAGE" ? `${d.value}% OFF` : `LKR ${d.value} OFF`} • Min:
+                      LKR {d.minOrderAmount.toLocaleString()} • Used: {d.usedCount}
+                      {d.maxUses ? `/${d.maxUses}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleDiscount(d)}
+                      className={`px-3 py-1 border uppercase cursor-pointer ${
+                        d.active
+                          ? "border-emerald-500/50 text-emerald-400"
+                          : "border-[#363636] text-[#BFC3C9]"
+                      }`}
+                    >
+                      {d.active ? "ACTIVE" : "INACTIVE"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteDiscount(d.id)}
+                      className="text-rose-400 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {discounts.length === 0 && (
+                <p className="font-code text-xs text-[#BFC3C9]">No discount codes configured.</p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* LOOKBOOK */}
+        {activeTab === "lookbook" && (
+          <div className="space-y-6">
+            <h1 className="font-display text-3xl font-bold uppercase">LOOKBOOK MANAGER</h1>
+            <form
+              onSubmit={handleAddLookbook}
+              className="p-6 bg-[#121215] border border-[#363636] grid sm:grid-cols-2 gap-4"
+            >
+              <input
+                required
+                value={lbTitle}
+                onChange={(e) => setLbTitle(e.target.value)}
+                placeholder="Lookbook Title"
+                className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
+              />
+              <select
+                value={lbChapter}
+                onChange={(e) => setLbChapter(e.target.value)}
+                className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 font-code text-xs"
+              >
+                {chapters.map((c) => (
+                  <option key={c.slug} value={c.slug}>
+                    CH {c.number} — {c.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                required
+                value={lbImage}
+                onChange={(e) => setLbImage(e.target.value)}
+                placeholder="Image URL"
+                className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 font-code text-xs"
+              />
+              <input
+                value={lbCaption}
+                onChange={(e) => setLbCaption(e.target.value)}
+                placeholder="Caption"
+                className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
+              />
+              <button
+                type="submit"
+                className="sm:col-span-2 py-3 bg-[#F5F5F5] text-[#0D0D0D] font-code text-xs font-semibold uppercase cursor-pointer"
+              >
+                ADD LOOKBOOK ENTRY
+              </button>
+            </form>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {lookbook.map((item) => (
+                <div key={item.id} className="bg-[#121215] border border-[#363636]">
+                  <img
+                    src={item.imageUrl}
+                    alt={item.title}
+                    className="w-full aspect-[4/5] object-cover"
+                  />
+                  <div className="p-3 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-code text-[10px] truncate">{item.title}</p>
+                      <p className="font-code text-[10px] text-[#BFC3C9]/70">{item.chapterSlug}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteLookbook(item.id)}
+                      className="text-rose-400 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* CUSTOMERS */}
+        {activeTab === "customers" && (
+          <div className="space-y-6">
+            <h1 className="font-display text-3xl font-bold uppercase">CUSTOMERS ({customers.length})</h1>
+            <div className="bg-[#121215] border border-[#363636] divide-y divide-[#363636]/60 font-code text-xs">
+              {customers.map((c) => (
+                <div key={c.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[#F5F5F5] font-semibold">{c.name}</p>
+                    <p className="text-[#BFC3C9]">{c.email} • {c.phone || "No phone"}</p>
+                  </div>
+                  <p className="text-[#BFC3C9]/70">
+                    Joined {new Date(c.createdAt).toLocaleDateString()}
+                  </p>
+                </div>
+              ))}
+              {customers.length === 0 && (
+                <p className="p-8 text-center text-[#BFC3C9]">No registered customers yet.</p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* SUBSCRIBERS & CONTACT INBOX */}
+        {activeTab === "subscribers" && (
+          <div className="space-y-8">
+            <div className="space-y-4">
+              <h1 className="font-display text-3xl font-bold uppercase">
+                NEWSLETTER SUBSCRIBERS ({subscribers.length})
+              </h1>
+              <div className="bg-[#121215] border border-[#363636] divide-y divide-[#363636]/60 font-code text-xs">
+                {subscribers.map((s) => (
+                  <div key={s.id} className="p-4 flex justify-between gap-4">
+                    <span>{s.email}</span>
+                    <span className="text-[#BFC3C9]">
+                      Interest: {s.chapterInterest || "ALL"} •{" "}
+                      {new Date(s.subscribedAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                ))}
+                {subscribers.length === 0 && (
+                  <p className="p-6 text-center text-[#BFC3C9]">No subscribers yet.</p>
                 )}
               </div>
-            </form>
+            </div>
+
+            <div className="space-y-4">
+              <h2 className="font-display text-2xl font-bold uppercase">
+                CONTACT MESSAGES ({messages.length})
+              </h2>
+              <div className="space-y-3">
+                {messages.map((m) => (
+                  <div key={m.id} className="p-5 bg-[#121215] border border-[#363636] space-y-2">
+                    <div className="flex justify-between font-code text-xs text-[#BFC3C9]">
+                      <span>
+                        {m.name} ({m.email})
+                      </span>
+                      <span>{new Date(m.createdAt).toLocaleString()}</span>
+                    </div>
+                    <p className="font-display text-sm font-semibold">{m.subject}</p>
+                    <p className="text-xs text-[#BFC3C9]">{m.message}</p>
+                  </div>
+                ))}
+                {messages.length === 0 && (
+                  <p className="font-code text-xs text-[#BFC3C9]">No contact inquiries yet.</p>
+                )}
+              </div>
+            </div>
           </div>
+        )}
+
+        {/* SETTINGS & BANNERS */}
+        {activeTab === "settings" && settings && (
+          <form onSubmit={handleSaveSettings} className="space-y-8 max-w-3xl">
+            <h1 className="font-display text-3xl font-bold uppercase">
+              WEBSITE SETTINGS, BANNERS &amp; PAYMENTS
+            </h1>
+
+            {/* Announcement & Hero */}
+            <div className="p-6 bg-[#121215] border border-[#363636] space-y-4">
+              <h2 className="font-subheading text-xs font-semibold uppercase tracking-widest">
+                HOMEPAGE ANNOUNCEMENT &amp; HERO BANNER
+              </h2>
+              <label className="inline-flex items-center gap-2 font-code text-xs cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(settings.announcementEnabled)}
+                  onChange={(e) =>
+                    setSettings({ ...settings, announcementEnabled: e.target.checked })
+                  }
+                />
+                <span>Show Announcement Bar</span>
+              </label>
+              <input
+                value={settings.announcementText || ""}
+                onChange={(e) => setSettings({ ...settings, announcementText: e.target.value })}
+                placeholder="Announcement Text"
+                className="w-full bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
+              />
+              <input
+                value={settings.heroImage || ""}
+                onChange={(e) => setSettings({ ...settings, heroImage: e.target.value })}
+                placeholder="Hero Image URL"
+                className="w-full bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 font-code text-xs"
+              />
+            </div>
+
+            {/* Payments & Delivery */}
+            <div className="p-6 bg-[#121215] border border-[#363636] space-y-4">
+              <h2 className="font-subheading text-xs font-semibold uppercase tracking-widest">
+                PAYMENT METHODS &amp; DELIVERY
+              </h2>
+              <div className="flex flex-wrap gap-6 font-code text-xs">
+                <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(settings.bankTransferEnabled)}
+                    onChange={(e) =>
+                      setSettings({ ...settings, bankTransferEnabled: e.target.checked })
+                    }
+                  />
+                  <span>Bank Transfer</span>
+                </label>
+                <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(settings.codEnabled)}
+                    onChange={(e) => setSettings({ ...settings, codEnabled: e.target.checked })}
+                  />
+                  <span>Cash on Delivery (COD)</span>
+                </label>
+                <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(settings.onlineGatewayEnabled)}
+                    onChange={(e) =>
+                      setSettings({ ...settings, onlineGatewayEnabled: e.target.checked })
+                    }
+                  />
+                  <span>Online Payment Gateway</span>
+                </label>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-4">
+                <input
+                  value={settings.bankName}
+                  onChange={(e) => setSettings({ ...settings, bankName: e.target.value })}
+                  placeholder="Bank Name"
+                  className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
+                />
+                <input
+                  value={settings.accountName}
+                  onChange={(e) => setSettings({ ...settings, accountName: e.target.value })}
+                  placeholder="Account Name"
+                  className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
+                />
+                <input
+                  value={settings.accountNumber}
+                  onChange={(e) => setSettings({ ...settings, accountNumber: e.target.value })}
+                  placeholder="Account Number"
+                  className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 font-code text-xs"
+                />
+                <input
+                  value={settings.branchName}
+                  onChange={(e) => setSettings({ ...settings, branchName: e.target.value })}
+                  placeholder="Branch Name"
+                  className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
+                />
+                <input
+                  type="number"
+                  value={settings.shippingFee}
+                  onChange={(e) =>
+                    setSettings({ ...settings, shippingFee: Number(e.target.value) })
+                  }
+                  placeholder="Standard Delivery Fee (LKR)"
+                  className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 font-code text-xs"
+                />
+                <input
+                  type="number"
+                  value={settings.freeShippingOver}
+                  onChange={(e) =>
+                    setSettings({ ...settings, freeShippingOver: Number(e.target.value) })
+                  }
+                  placeholder="Free Delivery Threshold (0 to disable)"
+                  className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 font-code text-xs"
+                />
+              </div>
+            </div>
+
+            {/* Contact & Socials */}
+            <div className="p-6 bg-[#121215] border border-[#363636] space-y-4">
+              <h2 className="font-subheading text-xs font-semibold uppercase tracking-widest">
+                CONTACT &amp; SOCIAL LINKS
+              </h2>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <input
+                  value={settings.contactEmail || ""}
+                  onChange={(e) => setSettings({ ...settings, contactEmail: e.target.value })}
+                  placeholder="Official Contact Email"
+                  className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
+                />
+                <input
+                  value={settings.contactPhone || ""}
+                  onChange={(e) => setSettings({ ...settings, contactPhone: e.target.value })}
+                  placeholder="Official Phone / WhatsApp"
+                  className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
+                />
+                <input
+                  value={settings.studioLocation || ""}
+                  onChange={(e) => setSettings({ ...settings, studioLocation: e.target.value })}
+                  placeholder="Location (e.g. Colombo, Sri Lanka)"
+                  className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
+                />
+                <input
+                  value={settings.instagramUrl || ""}
+                  onChange={(e) => setSettings({ ...settings, instagramUrl: e.target.value })}
+                  placeholder="Instagram URL"
+                  className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
+                />
+                <input
+                  value={settings.facebookUrl || ""}
+                  onChange={(e) => setSettings({ ...settings, facebookUrl: e.target.value })}
+                  placeholder="Facebook URL"
+                  className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
+                />
+                <input
+                  value={settings.tiktokUrl || ""}
+                  onChange={(e) => setSettings({ ...settings, tiktokUrl: e.target.value })}
+                  placeholder="TikTok URL"
+                  className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="inline-flex items-center gap-2 px-8 py-4 bg-[#F5F5F5] hover:bg-[#BFC3C9] text-[#0D0D0D] font-subheading text-xs font-semibold uppercase tracking-[0.2em] cursor-pointer"
+            >
+              <Save className="w-4 h-4" />
+              <span>SAVE ALL SETTINGS</span>
+            </button>
+          </form>
         )}
       </main>
 
-      {/* SLIP VERIFICATION MODAL */}
+      {/* ORDER MANAGEMENT MODAL */}
       {selectedOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="w-full max-w-4xl bg-[#0b0b10] border border-white/15 max-h-[90vh] overflow-y-auto">
-            <div className="p-5 border-b border-white/10 flex items-center justify-between sticky top-0 bg-[#0b0b10] z-10">
-              <div className="flex items-center gap-3">
-                <ShieldCheck className="w-5 h-5 text-[#0095ff]" />
-                <div>
-                  <h2 className="font-[family-name:var(--font-bebas)] text-3xl tracking-wide leading-none">
-                    VERIFY PAYMENT — {selectedOrder.id}
-                  </h2>
-                  <span className="text-[11px] font-mono text-zinc-400">
-                    Compare uploaded bank slip against your bank app before confirming.
-                  </span>
-                </div>
+        <div
+          className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4"
+          onClick={() => setSelectedOrder(null)}
+        >
+          <div
+            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[#121215] border border-[#363636] p-6 sm:p-8 space-y-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#363636] pb-4">
+              <div>
+                <p className="font-code text-xs text-[#BFC3C9]">ORDER MANAGEMENT</p>
+                <h2 className="font-display text-2xl font-bold">{selectedOrder.id}</h2>
               </div>
               <button
+                type="button"
                 onClick={() => setSelectedOrder(null)}
-                className="px-3 py-1.5 border border-white/15 text-xs font-mono text-zinc-400 hover:text-white cursor-pointer"
+                className="font-code text-xs text-[#BFC3C9] hover:text-[#F5F5F5] cursor-pointer"
               >
                 CLOSE
               </button>
             </div>
 
-            <div className="p-6 grid md:grid-cols-2 gap-6">
-              {/* Left: Uploaded Slip Preview */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between text-xs font-mono">
-                  <span className="text-zinc-400 uppercase">UPLOADED PAYMENT SLIP</span>
-                  <a
-                    href={selectedOrder.slipUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[#0095ff] hover:underline inline-flex items-center gap-1"
-                  >
-                    Open Full Size <ExternalLink className="w-3 h-3" />
-                  </a>
-                </div>
-                <div className="bg-black border border-white/15 p-2 flex items-center justify-center min-h-[300px]">
-                  {selectedOrder.slipUrl.endsWith(".pdf") ? (
-                    <a
-                      href={selectedOrder.slipUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="px-4 py-2 bg-[#0095ff] text-white text-xs font-mono"
-                    >
-                      View PDF Receipt
-                    </a>
-                  ) : (
-                    <img
-                      src={selectedOrder.slipUrl}
-                      alt="Customer Bank Slip"
-                      className="max-h-[420px] object-contain"
-                    />
-                  )}
-                </div>
-                {selectedOrder.bankReference && (
-                  <p className="text-xs font-mono text-zinc-300">
-                    Customer Ref: <span className="text-white">{selectedOrder.bankReference}</span>
-                  </p>
-                )}
+            <div className="grid sm:grid-cols-2 gap-4 font-code text-xs bg-[#0D0D0D] p-4 border border-[#363636]">
+              <div>
+                <p className="text-[#BFC3C9]">CUSTOMER</p>
+                <p className="text-[#F5F5F5] font-semibold">{selectedOrder.customerName}</p>
+                <p>{selectedOrder.customerPhone}</p>
+                <p className="text-[#BFC3C9]">
+                  {selectedOrder.deliveryAddress}, {selectedOrder.city}
+                  {selectedOrder.district ? `, ${selectedOrder.district}` : ""}
+                </p>
               </div>
+              <div>
+                <p className="text-[#BFC3C9]">PAYMENT &amp; TOTAL</p>
+                <p className="text-[#F5F5F5] font-semibold">
+                  LKR {selectedOrder.totalAmount.toLocaleString()}.00
+                </p>
+                <p>Method: {selectedOrder.paymentMethod}</p>
+                <p>Payment Status: {selectedOrder.paymentStatus}</p>
+              </div>
+            </div>
 
-              {/* Right: Order & Verification Controls */}
-              <div className="space-y-5 text-xs font-mono">
-                <div className="p-4 bg-[#050507] border border-white/10 space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-zinc-400">AMOUNT TO MATCH:</span>
-                    <span className="text-lg font-bold text-[#0095ff]">
-                      LKR {selectedOrder.totalAmount.toLocaleString()}.00
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-zinc-400">PAYMENT STATUS:</span>
-                    <span
-                      className={
-                        selectedOrder.paymentStatus === "VERIFIED"
-                          ? "text-emerald-400 font-bold"
-                          : selectedOrder.paymentStatus === "REJECTED"
-                            ? "text-rose-400 font-bold"
-                            : "text-amber-400 font-bold"
-                      }
-                    >
-                      {selectedOrder.paymentStatus}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-zinc-400">ORDER STATUS:</span>
-                    <span className="text-white font-bold">{selectedOrder.orderStatus}</span>
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <p className="text-zinc-400 uppercase">CUSTOMER & DELIVERY</p>
-                  <p className="text-white font-bold">{selectedOrder.customerName}</p>
-                  <p className="text-zinc-300">{selectedOrder.customerPhone}</p>
-                  <p className="text-zinc-400">
-                    {selectedOrder.deliveryAddress}, {selectedOrder.city}
-                  </p>
-                </div>
-
-                <div className="space-y-2">
-                  <p className="text-zinc-400 uppercase">ITEMS ({selectedOrder.items.length})</p>
-                  <div className="max-h-32 overflow-y-auto space-y-1.5">
-                    {selectedOrder.items.map((item) => (
-                      <div
-                        key={item.id}
-                        className="flex justify-between bg-[#050507] p-2 border border-white/10"
-                      >
-                        <span>
-                          {item.productName} ({item.size}) × {item.quantity}
-                        </span>
-                        <span>LKR {(item.unitPrice * item.quantity).toLocaleString()}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-zinc-400 mb-1">Admin Verification Note</label>
-                  <input
-                    type="text"
-                    value={adminNote}
-                    onChange={(e) => setAdminNote(e.target.value)}
-                    placeholder="e.g. Verified in Commercial Bank App"
-                    className="w-full bg-[#050507] border border-white/15 px-3 py-2 text-white"
+            {selectedOrder.slipUrl && (
+              <div className="space-y-2">
+                <p className="font-code text-xs uppercase text-[#BFC3C9]">PAYMENT SLIP</p>
+                <a
+                  href={selectedOrder.slipUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-code text-xs text-[#0095ff] hover:underline"
+                >
+                  <span>OPEN FULL RECEIPT</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+                {!selectedOrder.slipUrl.endsWith(".pdf") && (
+                  <img
+                    src={selectedOrder.slipUrl}
+                    alt="Payment Slip"
+                    className="max-h-56 object-contain border border-[#363636]"
                   />
-                </div>
-
-                {/* Action Buttons */}
-                {selectedOrder.paymentStatus === "PENDING_VERIFICATION" ? (
-                  <div className="grid grid-cols-2 gap-3 pt-2">
-                    <button
-                      disabled={actionLoading}
-                      onClick={() => handleVerifyAction(selectedOrder.id, "VERIFY")}
-                      className="flex items-center justify-center gap-2 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold uppercase cursor-pointer"
-                    >
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>CONFIRM PAYMENT</span>
-                    </button>
-                    <button
-                      disabled={actionLoading}
-                      onClick={() => handleVerifyAction(selectedOrder.id, "REJECT")}
-                      className="flex items-center justify-center gap-2 py-3 bg-rose-600 hover:bg-rose-500 text-white font-bold uppercase cursor-pointer"
-                    >
-                      <XCircle className="w-4 h-4" />
-                      <span>REJECT SLIP</span>
-                    </button>
-                  </div>
-                ) : selectedOrder.paymentStatus === "VERIFIED" ? (
-                  <div className="space-y-2 pt-2 border-t border-white/10">
-                    <p className="text-emerald-400 flex items-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4" /> Payment Verified! Update fulfillment stage:
-                    </p>
-                    <div className="grid grid-cols-3 gap-2">
-                      {(["PROCESSING", "SHIPPED", "DELIVERED"] as OrderStatus[]).map((st) => (
-                        <button
-                          key={st}
-                          disabled={actionLoading}
-                          onClick={() =>
-                            handleVerifyAction(selectedOrder.id, "UPDATE_STATUS", st)
-                          }
-                          className={`py-2 border text-[11px] font-bold uppercase cursor-pointer ${
-                            selectedOrder.orderStatus === st
-                              ? "bg-[#0095ff] border-[#0095ff] text-white"
-                              : "border-white/15 text-zinc-300 hover:border-white"
-                          }`}
-                        >
-                          {st}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="p-3 bg-rose-500/15 border border-rose-500/30 text-rose-300 flex items-center gap-2">
-                    <Clock className="w-4 h-4" /> This order&apos;s payment slip was rejected.
-                  </div>
                 )}
               </div>
+            )}
+
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => handleOrderAction("VERIFY", selectedOrder.id)}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-emerald-600 text-white font-code text-xs uppercase cursor-pointer"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>VERIFY PAYMENT</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleOrderAction("REJECT", selectedOrder.id)}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-rose-600 text-white font-code text-xs uppercase cursor-pointer"
+              >
+                <XCircle className="w-4 h-4" />
+                <span>REJECT &amp; CANCEL</span>
+              </button>
+            </div>
+
+            <div className="space-y-3 pt-4 border-t border-[#363636]">
+              <p className="font-code text-xs uppercase text-[#BFC3C9]">
+                STATUS &amp; COURIER LOGISTICS
+              </p>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <select
+                  value={orderStatusEdit}
+                  onChange={(e) => setOrderStatusEdit(e.target.value as OrderStatus)}
+                  className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 font-code text-xs"
+                >
+                  {ORDER_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      Status: {s}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  value={orderCourier}
+                  onChange={(e) => setOrderCourier(e.target.value)}
+                  placeholder="Courier Name (e.g. Prompt Express)"
+                  className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
+                />
+                <input
+                  value={orderWaybill}
+                  onChange={(e) => setOrderWaybill(e.target.value)}
+                  placeholder="Waybill Number"
+                  className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 font-code text-xs"
+                />
+                <input
+                  value={orderTracking}
+                  onChange={(e) => setOrderTracking(e.target.value)}
+                  placeholder="Tracking Link (https://...)"
+                  className="bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 font-code text-xs"
+                />
+              </div>
+              <input
+                value={orderNote}
+                onChange={(e) => setOrderNote(e.target.value)}
+                placeholder="Admin Note (visible to customer on tracker)"
+                className="w-full bg-[#0D0D0D] border border-[#363636] px-3 py-2.5 text-xs"
+              />
+              <button
+                type="button"
+                onClick={() => handleOrderAction("UPDATE_LOGISTICS", selectedOrder.id)}
+                className="px-6 py-2.5 bg-[#F5F5F5] text-[#0D0D0D] font-code text-xs font-semibold uppercase cursor-pointer"
+              >
+                SAVE STATUS &amp; LOGISTICS
+              </button>
             </div>
           </div>
         </div>

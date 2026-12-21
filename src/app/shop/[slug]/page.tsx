@@ -1,20 +1,10 @@
-import { notFound } from "next/navigation";
-import { getProductBySlug } from "@/lib/db";
-import { ProductDetailClient } from "@/components/ProductDetailClient";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-export default async function ProductPage({
+export default async function LegacyShopProductRedirect({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = await getProductBySlug(slug);
-
-  if (!product) {
-    notFound();
-  }
-
-  return <ProductDetailClient product={product} />;
+  redirect(`/products/${slug}`);
 }

@@ -1,14 +1,61 @@
 import type { Metadata } from "next";
+import { Space_Grotesk, Montserrat, Inter, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "@/components/CartContext";
+import { WishlistProvider } from "@/components/WishlistContext";
 import { Navbar } from "@/components/Navbar";
 import { CartDrawer } from "@/components/CartDrawer";
 import { Footer } from "@/components/Footer";
+import { IntroSplash } from "@/components/IntroSplash";
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-space-grotesk",
+  display: "swap",
+});
+
+const montserrat = Montserrat({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-montserrat",
+  display: "swap",
+});
+
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const ibmPlexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-ibm-plex-mono",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
-  title: "KRYZOR — Be Your Own Standard | Streetwear & Performance Apparel",
+  title: {
+    default: "KRYZOR — Premium Streetwear & Lifestyle Clothing Sri Lanka",
+    template: "%s | KRYZOR",
+  },
   description:
-    "KRYZOR clothing brand. Heavyweight oversized tees, structured 420 GSM hoodies, and performance knitwear. Islandwide delivery in Sri Lanka.",
+    "Discover KRYZOR, a Sri Lankan lifestyle and streetwear brand inspired by ambition, individuality, and personal growth. Explore the Seven Chapters and wear your journey.",
+  openGraph: {
+    title: "KRYZOR — Premium Streetwear & Lifestyle Clothing Sri Lanka",
+    description:
+      "BE YOUR OWN STANDARD. Seven Chapters. One Journey. Your Legacy. Discover KRYZOR dark luxury streetwear in Sri Lanka.",
+    siteName: "KRYZOR",
+    locale: "en_LK",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "KRYZOR — BE YOUR OWN STANDARD.",
+    description: "Seven Chapters. One Journey. Your Legacy.",
+  },
 };
 
 export default function RootLayout({
@@ -17,22 +64,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full antialiased">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body className="min-h-full flex flex-col bg-[#050507] text-zinc-100">
-        <CartProvider>
-          <Navbar />
-          <CartDrawer />
-          <main className="flex-1">{children}</main>
-          <Footer />
-        </CartProvider>
+    <html
+      lang="en"
+      className={`h-full antialiased ${spaceGrotesk.variable} ${montserrat.variable} ${inter.variable} ${ibmPlexMono.variable}`}
+    >
+      <body className="min-h-full flex flex-col bg-[#0D0D0D] text-[#F5F5F5]">
+        <WishlistProvider>
+          <CartProvider>
+            <IntroSplash />
+            <Navbar />
+            <CartDrawer />
+            <main className="flex-1">{children}</main>
+            <Footer />
+          </CartProvider>
+        </WishlistProvider>
       </body>
     </html>
   );

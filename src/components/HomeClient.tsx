@@ -1,511 +1,513 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
   ArrowUpRight,
+  Lock,
+  Layers,
+  Sparkles,
   ShieldCheck,
   Truck,
-  CreditCard,
-  Sparkles,
-  Star,
-  Layers,
-  MapPin,
-  CheckCircle2,
 } from "lucide-react";
-import type { Product, StoreSettings } from "@/types";
-import { ProductCard } from "@/components/ProductCard";
-import { DropCountdown } from "@/components/DropCountdown";
+import type { Chapter, LookbookItem, PublicProduct, StoreSettings } from "@/types";
+import { ProductCard } from "./ProductCard";
+import { ChapterSymbol } from "./ChapterSymbol";
+import { NewsletterSection } from "./NewsletterSection";
+import { HeroAtelierCanvas } from "./HeroAtelierCanvas";
 
 interface HomeClientProps {
-  products: Product[];
+  products: PublicProduct[];
+  chapters: Chapter[];
+  lookbook: LookbookItem[];
   settings: StoreSettings;
 }
 
 const fadeUp = {
-  hidden: { opacity: 0, y: 24 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1] as const },
-  },
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: "easeOut" as const } },
 };
 
-const staggerContainer = {
-  hidden: {},
-  visible: {
-    transition: { staggerChildren: 0.08 },
-  },
+const MARQUEE_ITEMS = [
+  "STRICTLY LIMITED STOCK",
+  "NO RESTOCKS — ONCE GONE, VAULTED FOREVER",
+  "DROP 001 — THE ORIGIN LIVE",
+  "WHITE • BLACK • NAVY BLUE • RED",
+  "BE YOUR OWN STANDARD",
+  "ISLANDWIDE DELIVERY SRI LANKA",
+];
+
+const CHAPTER_CARD_BACKDROPS: Record<string, string> = {
+  "the-origin": "/images/products/oversized-tee-black-back.jpg",
+  "the-vision": "/images/products/perf-tee-navy-back.jpg",
+  "silent-ambition": "/images/products/perf-tee-black-back.jpg",
+  "the-struggle": "/images/products/hoodie-black-back.jpg",
+  "the-rise": "/images/products/hoodie-white-back.jpg",
+  limitless: "/images/products/perf-tee-navy-front.jpg",
+  "the-legacy": "/images/products/hoodie-black-front.jpg",
 };
 
-export function HomeClient({ products, settings }: HomeClientProps) {
-  const [activeCategory, setActiveCategory] = useState<string>("ALL");
+const CHAPTER_ACCENTS: Record<string, string> = {
+  "the-origin": "#0095FF",
+  "the-vision": "#38BDF8",
+  "silent-ambition": "#94A3B8",
+  "the-struggle": "#E11D48",
+  "the-rise": "#D4AF37",
+  limitless: "#0EA5E9",
+  "the-legacy": "#C9B382",
+};
 
-  const categories = ["ALL", "OVERSIZED", "HOODIES", "T-SHIRTS"];
+const ORIGIN_SWATCHES = [
+  { name: "White", hex: "#F5F5F5" },
+  { name: "Black", hex: "#111111" },
+  { name: "Navy Blue", hex: "#14243D" },
+  { name: "Red", hex: "#B91C1C" },
+];
 
-  const filteredArrivals = useMemo(() => {
-    const list =
-      activeCategory === "ALL"
-        ? products
-        : products.filter((p) => p.category === activeCategory);
-    return list.slice(0, 6);
-  }, [products, activeCategory]);
+const BRAND_SPECS = [
+  {
+    icon: Layers,
+    eyebrow: "01 // FABRIC",
+    title: "HEAVYWEIGHT DRAPE",
+    desc: "Structured premium cotton silhouettes engineered for shape retention and all-day comfort.",
+    accent: "#0095FF",
+  },
+  {
+    icon: Sparkles,
+    eyebrow: "02 // DETAIL",
+    title: "PRECISION FINISH",
+    desc: "Minimal front insignia paired with bold chapter typography and custom woven neck labels.",
+    accent: "#C9B382",
+  },
+  {
+    icon: ShieldCheck,
+    eyebrow: "03 // SCARCITY",
+    title: "STRICTLY LIMITED RUN",
+    desc: "Small limited batches per chapter with zero restocks. Once a piece sells out, it is permanently vaulted.",
+    accent: "#E11D48",
+  },
+  {
+    icon: Truck,
+    eyebrow: "04 // DISPATCH",
+    title: "ISLANDWIDE COURIER",
+    desc: "Fast tracked courier dispatch across Sri Lanka with transparent order verification.",
+    accent: "#10B981",
+  },
+];
 
-  const marqueeItems = [
-    "BE YOUR OWN STANDARD",
-    "OVERSIZED FITS",
-    "ORIGINAL GRAPHICS",
-    "420 GSM HEAVY FLEECE",
-    "LIMITED DROPS",
-    "ISLANDWIDE DELIVERY",
-  ];
+export function HomeClient({ products, chapters, lookbook, settings }: HomeClientProps) {
+  const [timeLeft, setTimeLeft] = useState<{
+    days: number;
+    hrs: number;
+    min: number;
+    sec: number;
+  } | null>(null);
 
-  const shades = [
+  useEffect(() => {
+    if (!settings.dropEndDate) return;
+    const update = () => {
+      const diff = Math.max(0, new Date(settings.dropEndDate).getTime() - Date.now());
+      setTimeLeft({
+        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+        hrs: Math.floor((diff / (1000 * 60 * 60)) % 24),
+        min: Math.floor((diff / (1000 * 60)) % 60),
+        sec: Math.floor((diff / 1000) % 60),
+      });
+    };
+    const initTimer = setTimeout(update, 0);
+    const interval = setInterval(update, 1000);
+    return () => {
+      clearTimeout(initTimer);
+      clearInterval(interval);
+    };
+  }, [settings.dropEndDate]);
+
+  const availableProducts = products.filter((p) => p.status === "AVAILABLE");
+  const originProducts = availableProducts
+    .filter((p) => !p.chapterSlug || p.chapterSlug === "the-origin")
+    .slice(0, 3);
+  const featuredProducts = availableProducts.slice(0, 6);
+
+  const regularCount = availableProducts.filter(
+    (p) => p.productType === "REGULAR_TSHIRT" || p.category === "T-SHIRTS"
+  ).length;
+  const oversizedCount = availableProducts.filter(
+    (p) => p.productType === "OVERSIZED_TSHIRT" || p.category === "OVERSIZED"
+  ).length;
+  const hoodieCount = availableProducts.filter(
+    (p) => p.productType === "HOODIE" || p.category === "HOODIES"
+  ).length;
+
+  const categories = [
     {
-      num: "01",
-      title: "BLACK TEES",
-      subtitle: "Deep obsidian tones & statement prints",
-      tag: "240 GSM COMBED",
+      title: "Regular T-Shirts",
+      subtitle: "Tailored everyday silhouette",
+      href: "/shop?type=REGULAR_TSHIRT",
+      image: "/images/products/perf-tee-black-front.jpg",
+      count: regularCount,
+      accent: "#0095FF",
+      tag: "ESSENTIAL FIT",
+    },
+    {
+      title: "Oversized T-Shirts",
+      subtitle: "Drop-shoulder heavyweight drape",
+      href: "/shop?type=OVERSIZED_TSHIRT",
       image: "/images/products/oversized-tee-black-front.jpg",
-      href: "/shop?shade=BLACK",
+      count: oversizedCount,
+      accent: "#C9B382",
+      tag: "SIGNATURE DRAPE",
     },
     {
-      num: "02",
-      title: "WHITE & ICE",
-      subtitle: "Crisp glacier cuts & cyber accents",
-      tag: "420 GSM FLEECE",
-      image: "/images/products/hoodie-white-front.jpg",
-      href: "/shop?shade=WHITE",
-    },
-    {
-      num: "03",
-      title: "NAVY & TECH",
-      subtitle: "Engineered athletic performance knit",
-      tag: "BREATHABLE KNIT",
-      image: "/images/products/perf-tee-navy-front.jpg",
-      href: "/shop?shade=NAVY",
+      title: "Hoodies",
+      subtitle: "Structured heavyweight fleece",
+      href: "/shop?type=HOODIE",
+      image: "/images/products/hoodie-black-front.jpg",
+      count: hoodieCount,
+      accent: "#E11D48",
+      tag: "HEAVY FLEECE",
     },
   ];
 
-  const ritualSteps = [
-    {
-      num: "01",
-      title: "PICK YOUR PIECE",
-      desc: "Select your tee or hoodie, lock in your exact size and shade, and add to bag.",
-      icon: Sparkles,
-    },
-    {
-      num: "02",
-      title: "BANK TRANSFER",
-      desc: "Transfer the exact order total to our verified Sri Lankan bank account at checkout.",
-      icon: CreditCard,
-    },
-    {
-      num: "03",
-      title: "UPLOAD SLIP",
-      desc: "Attach your transfer receipt screenshot. Your order enters rapid verification.",
-      icon: ShieldCheck,
-    },
-    {
-      num: "04",
-      title: "CONFIRM & DISPATCH",
-      desc: "Once verified in our bank app, your drop is packed and dispatched islandwide.",
-      icon: Truck,
-    },
-  ];
-
-  const reviews = [
-    {
-      name: "KAVINDU P.",
-      location: "Colombo 07",
-      item: "Oversized Tee",
-      title: "HEAVYWEIGHT QUALITY IS UNREAL",
-      text: "The 240 GSM oversized tee fits like an international luxury drop. The back print is razor sharp.",
-    },
-    {
-      name: "SHENAL R.",
-      location: "Kandy",
-      item: "Bank Checkout",
-      title: "SUPER EASY BANK SLIP CHECKOUT",
-      text: "Uploaded my Commercial Bank slip right on the site and got confirmed within 20 minutes. Cleanest local brand.",
-    },
-    {
-      name: "DILSHAN M.",
-      location: "Galle",
-      item: "Apex Hoodie",
-      title: "APEX HOODIE IS A STATEMENT",
-      text: "420 GSM fleece feels structured and warm without losing shape. Worth every rupee.",
-    },
-    {
-      name: "THARUSHI S.",
-      location: "Negombo",
-      item: "Performance Tee",
-      title: "PERFORMANCE TEE FITS PERFECT",
-      text: "Bought the Navy Spine Performance Tee for gym and daily wear. Breathable and looks insane.",
-    },
-  ];
-
-  const lookbookItems = [
-    {
-      src: "/images/products/oversized-tee-black-front.jpg",
-      alt: "KRYZOR Oversized Front",
-      label: "OBSIDIAN OVERSIZED",
-      sub: "240 GSM // DROP 01",
-      href: "/shop?category=OVERSIZED",
-      featured: true,
-    },
-    {
-      src: "/images/products/hoodie-black-back.jpg",
-      alt: "KRYZOR Hoodie Back",
-      label: "APEX BLACK HOODIE",
-      sub: "420 GSM FLEECE",
-      href: "/shop?category=HOODIES",
-    },
-    {
-      src: "/images/products/hoodie-white-back.jpg",
-      alt: "KRYZOR White Hoodie Back",
-      label: "GLACIER HOODIE",
-      sub: "420 GSM FLEECE",
-      href: "/shop?category=HOODIES",
-    },
-    {
-      src: "/images/products/perf-tee-navy-back.jpg",
-      alt: "KRYZOR Navy Performance Tee",
-      label: "NAVY SPINE TECH",
-      sub: "ATHLETIC KNIT",
-      href: "/shop?category=T-SHIRTS",
-    },
-    {
-      src: "/images/products/perf-tee-white-front.jpg",
-      alt: "KRYZOR White Performance Tee",
-      label: "ICE PERFORMANCE",
-      sub: "ATHLETIC KNIT",
-      href: "/shop?category=T-SHIRTS",
-    },
+  const countdownUnits = [
+    { label: "DAYS", value: timeLeft?.days ?? null, highlight: false },
+    { label: "HOURS", value: timeLeft?.hrs ?? null, highlight: false },
+    { label: "MINS", value: timeLeft?.min ?? null, highlight: false },
+    { label: "SECS", value: timeLeft?.sec ?? null, highlight: true },
   ];
 
   return (
-    <div className="bg-[#050507] text-white">
-      {/* 1. MODERN EDITORIAL HERO */}
-      <section className="relative min-h-[100vh] flex flex-col justify-between overflow-hidden border-b border-white/10 pt-24 sm:pt-28 pb-14">
-        {/* Architectural Grid & Ambient Glows */}
-        <div className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-50 z-0" />
-        <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[720px] h-[420px] bg-red-600/15 rounded-full blur-[160px] z-0" />
-        <div className="pointer-events-none absolute bottom-0 right-1/4 w-[520px] h-[360px] bg-[#0095ff]/15 rounded-full blur-[150px] z-0" />
+    <div className="bg-[#07090F] text-[#F5F5F5]">
+      {/* SECTION 1: VIBRANT ANNOUNCEMENT BAR */}
+      {settings.announcementEnabled && settings.announcementText && (
+        <div className="bg-gradient-to-r from-[#0066B3] via-[#0095FF] to-[#0066B3] border-b border-white/15">
+          <div className="max-w-[1380px] mx-auto px-4 py-2.5 text-center">
+            {settings.announcementLink ? (
+              <Link
+                href={settings.announcementLink}
+                className="font-code text-[11px] font-semibold uppercase tracking-[0.24em] text-white hover:opacity-90 transition-opacity"
+              >
+                {settings.announcementText}
+              </Link>
+            ) : (
+              <p className="font-code text-[11px] font-semibold uppercase tracking-[0.24em] text-white">
+                {settings.announcementText}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
-        {/* Giant Gradient KRYZOR Wordmark Behind Models */}
-        <div className="absolute inset-x-0 top-24 sm:top-20 flex justify-center pointer-events-none select-none overflow-hidden z-0">
-          <motion.span
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-            className="font-[family-name:var(--font-bebas)] text-[26vw] sm:text-[22vw] leading-[0.82] tracking-[0.02em] bg-gradient-to-b from-white via-white/85 to-white/10 bg-clip-text text-transparent whitespace-nowrap"
-          >
-            KRYZOR
-          </motion.span>
+      {/* SECTION 2: HERO BANNER WITH MULTI-TONAL ATMOSPHERIC GLOWS & DROP TELEMETRY */}
+      <section className="relative min-h-[88vh] flex flex-col justify-between overflow-hidden border-b border-[#0095FF]/20 bg-[#05070D]">
+        {/* Full-bleed Campaign Photography + Dual-Tone Ambient Blooms */}
+        <div className="absolute inset-0">
+          <img
+            src={settings.heroImage || "/images/products/oversized-tee-black-back.jpg"}
+            alt="KRYZOR Streetwear Campaign"
+            className="w-full h-full object-cover object-[50%_38%] opacity-40 animate-ken-burns"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#05070D] via-[#070B14]/80 to-[#05070D]/50" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#05070D] via-transparent to-[#05070D]/55" />
+          {/* Electric Blue top-left ambient bloom */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-28 -left-24 w-[520px] h-[520px] rounded-full blur-[150px] opacity-30"
+            style={{ background: "radial-gradient(circle, #0095FF 0%, #14243D 55%, transparent 75%)" }}
+          />
+          {/* Warm Champagne Gold bottom-right atmospheric bloom */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-24 -right-24 w-[480px] h-[480px] rounded-full blur-[150px] opacity-20"
+            style={{ background: "radial-gradient(circle, #C9B382 0%, #14243D 50%, transparent 75%)" }}
+          />
         </div>
 
-        {/* Vignette for contrast */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#050507] via-[#050507]/35 to-transparent z-10 pointer-events-none" />
+        {/* Subtle Rising Atelier Motifs & Woven Thread Canvas */}
+        <HeroAtelierCanvas />
 
-        {/* Foreground Content */}
-        <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex-1 grid lg:grid-cols-12 gap-10 items-end pt-20 sm:pt-28">
-          {/* Left Editorial Copy & CTAs */}
+        {/* Main Hero Content */}
+        <div className="relative z-10 max-w-[1380px] mx-auto w-full px-4 sm:px-6 lg:px-8 pt-20 pb-14 lg:pt-28 lg:pb-16 flex-1 flex flex-col justify-center">
           <motion.div
             initial="hidden"
             animate="visible"
-            variants={staggerContainer}
-            className="lg:col-span-5 space-y-6 order-2 lg:order-1 pb-2"
+            variants={fadeUp}
+            className="max-w-3xl space-y-7"
           >
-            <motion.div
-              variants={fadeUp}
-              className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/[0.05] backdrop-blur-md border border-white/15 text-[10px] font-mono tracking-[0.25em] uppercase text-zinc-200"
-            >
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-red-600" />
-              </span>
-              <span>DROP 01 // COLOMBO STUDIO</span>
-            </motion.div>
+            <div className="space-y-3">
+              <div className="inline-flex items-center gap-2.5 text-[#0095FF]">
+                <Sparkles className="w-4 h-4 shrink-0" />
+                <span className="font-subheading text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.32em]">
+                  CHAPTER-DRIVEN STREETWEAR // LIMITED EDITION
+                </span>
+              </div>
 
-            <motion.h1
-              variants={fadeUp}
-              className="font-[family-name:var(--font-bebas)] text-6xl sm:text-7xl xl:text-8xl leading-[0.88] tracking-wide"
-            >
-              YOUR EVERYDAY.{" "}
-              <span className="bg-gradient-to-r from-red-500 via-rose-500 to-red-600 bg-clip-text text-transparent">
-                REWRITTEN.
-              </span>
-            </motion.h1>
+              <h1 className="font-display font-bold uppercase tracking-[-0.035em] leading-[0.88]">
+                <span className="block text-5xl sm:text-7xl lg:text-[90px] text-[#F5F5F5] drop-shadow-[0_6px_30px_rgba(0,0,0,0.65)]">
+                  BE YOUR OWN
+                </span>
+                <span className="relative inline-block mt-1 text-5xl sm:text-7xl lg:text-[94px] bg-gradient-to-r from-[#FFFFFF] via-[#7DD3FC] to-[#0095FF] bg-clip-text text-transparent drop-shadow-[0_0_32px_rgba(0,149,255,0.28)]">
+                  STANDARD.
+                  <span
+                    aria-hidden="true"
+                    className="block mt-2 h-[3px] w-32 sm:w-44 bg-gradient-to-r from-[#0095FF] via-[#C9B382] to-transparent"
+                  />
+                </span>
+              </h1>
+            </div>
 
-            <motion.p
-              variants={fadeUp}
-              className="text-sm sm:text-base text-zinc-300 max-w-md leading-relaxed"
-            >
-              Heavyweight 240 GSM oversized tees, 420 GSM structured hoodies, and engineered
-              performance cuts. Crafted in limited runs across Sri Lanka.
-            </motion.p>
+            <div className="pl-5 border-l-2 border-[#0095FF]/80 space-y-3 max-w-3xl">
+              <p className="text-sm sm:text-base lg:text-[17px] text-[#E2E8F0]/90 font-light tracking-[0.01em] leading-relaxed md:whitespace-nowrap">
+                <span className="text-[#F5F5F5] font-medium">Define yourself.</span> Create your own
+                path. <span className="text-[#F5F5F5] font-medium">Become who you choose to be.</span>
+              </p>
 
-            <motion.div variants={fadeUp} className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-code text-[11px] uppercase tracking-[0.28em]">
+                <span className="text-[#C9B382]">SEVEN CHAPTERS</span>
+                <span className="text-[#0095FF]/70">//</span>
+                <span className="text-[#BFC3C9]">ONE JOURNEY</span>
+                <span className="text-[#0095FF]/70">//</span>
+                <span className="text-[#F5F5F5]">YOUR LEGACY</span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4 pt-3">
               <Link
                 href="/shop"
-                className="group inline-flex items-center gap-3 px-7 py-4 rounded-full bg-red-600 hover:bg-white text-white hover:text-black font-mono text-xs font-bold uppercase tracking-[0.2em] transition-all duration-300 shadow-lg shadow-red-600/25 hover:shadow-white/20"
+                className="group relative overflow-hidden inline-flex items-center gap-4 pl-7 pr-3 py-3 bg-gradient-to-r from-[#0095FF] to-[#0077CC] hover:from-[#1AA3FF] hover:to-[#0088EE] text-white font-subheading text-[11px] font-semibold uppercase tracking-[0.24em] transition-all duration-300 shadow-[0_10px_35px_rgba(0,149,255,0.35)] border border-[#7DD3FC]/40"
               >
-                <span>EXPLORE COLLECTION</span>
-                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+                />
+                <span className="relative z-10">EXPLORE THE COLLECTION</span>
+                <span className="relative z-10 w-8 h-8 bg-black/25 border border-white/20 flex items-center justify-center group-hover:bg-white group-hover:text-[#05070D] transition-colors">
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                </span>
               </Link>
+
               <Link
-                href="/track-order"
-                className="inline-flex items-center gap-2 px-6 py-4 rounded-full bg-white/[0.04] backdrop-blur-md border border-white/20 text-white font-mono text-xs uppercase tracking-[0.2em] hover:border-white/50 hover:bg-white/10 transition-all duration-300"
+                href="/chapters"
+                className="group relative inline-flex items-center gap-3 px-7 py-4 bg-[#0B1220]/70 backdrop-blur-xl border border-white/15 hover:border-[#C9B382]/80 text-[#F5F5F5] hover:text-[#C9B382] font-subheading text-[11px] font-semibold uppercase tracking-[0.24em] transition-all duration-300"
               >
-                TRACK ORDER
+                <span className="w-1.5 h-1.5 rounded-full bg-[#C9B382] group-hover:scale-125 transition-transform" />
+                <span>EXPLORE 7 CHAPTERS</span>
+                <ArrowUpRight className="w-4 h-4 opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
               </Link>
-            </motion.div>
-
-            {/* Quick Brand Specs Strip */}
-            <motion.div
-              variants={fadeUp}
-              className="pt-4 border-t border-white/10 flex flex-wrap items-center gap-6 text-[11px] font-mono text-zinc-400"
-            >
-              <div className="flex items-center gap-2">
-                <Layers className="w-3.5 h-3.5 text-red-500" />
-                <span>420 GSM FLEECE</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Truck className="w-3.5 h-3.5 text-[#0095ff]" />
-                <span>ISLANDWIDE DELIVERY</span>
-              </div>
-            </motion.div>
+            </div>
           </motion.div>
+        </div>
 
-          {/* Right Overlapping Editorial Showcase */}
-          <motion.div
-            initial={{ opacity: 0, y: 32 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-7 order-1 lg:order-2 grid grid-cols-2 gap-4 sm:gap-5 items-end"
-          >
-            <Link
-              href="/shop?category=OVERSIZED"
-              className="group relative aspect-[3/4] rounded-2xl overflow-hidden border border-white/15 hover:border-white/40 bg-black shadow-2xl transition-all duration-500"
-            >
-              <img
-                src="/images/products/oversized-tee-black-back.jpg"
-                alt="KRYZOR Oversized Tee"
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-              <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[9px] font-mono tracking-widest text-zinc-200">
-                240 GSM
+        {/* Bottom Drop Telemetry Bar */}
+        <div className="relative z-10 max-w-[1380px] mx-auto w-full px-4 sm:px-6 lg:px-8 pb-8">
+          <div className="bg-[#0B101C]/85 backdrop-blur-xl border border-white/10 p-5 sm:p-6 grid lg:grid-cols-12 gap-6 items-center shadow-2xl shadow-black/60">
+            {/* Left: Drop Countdown */}
+            <div className="lg:col-span-6 flex flex-col sm:flex-row sm:items-center gap-4 lg:border-r lg:border-white/10 lg:pr-6">
+              <div className="space-y-1 shrink-0">
+                <span className="font-code text-[10px] uppercase tracking-[0.24em] text-[#0095FF] block">
+                  {settings.dropTitle || "DROP 001 — THE ORIGIN"}
+                </span>
+                <p className="text-xs text-[#BFC3C9]">Limited chapter window</p>
               </div>
-              <div className="absolute bottom-3.5 inset-x-3.5 flex items-center justify-between">
-                <div>
-                  <span className="block text-[9px] font-mono tracking-[0.22em] text-zinc-400">
-                    01 // FIT
+              <div className="grid grid-cols-4 gap-2 sm:ml-auto">
+                {countdownUnits.map((unit) => (
+                  <div
+                    key={unit.label}
+                    className="px-3 py-2 bg-[#05070D] border border-white/10 text-center min-w-[60px]"
+                  >
+                    <span
+                      className={`font-display text-xl sm:text-2xl font-bold tabular-nums block leading-none ${
+                        unit.highlight ? "text-[#0095FF]" : "text-[#F5F5F5]"
+                      }`}
+                    >
+                      {unit.value !== null ? String(unit.value).padStart(2, "0") : "--"}
+                    </span>
+                    <span className="font-code text-[8px] uppercase tracking-[0.2em] text-[#BFC3C9]/65 mt-1 block">
+                      {unit.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Right: Limited Stock Scarcity Telemetry & Colorways */}
+            <div className="lg:col-span-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-2.5 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-code text-[10px] uppercase tracking-[0.22em] text-rose-400">
+                    LIMITED ALLOCATION • NO RESTOCKS
                   </span>
-                  <span className="font-[family-name:var(--font-bebas)] text-2xl tracking-wider text-white">
-                    OVERSIZED
+                  <span className="font-code text-[10px] font-semibold uppercase tracking-wider text-[#F5F5F5]">
+                    LIMITED BATCH
                   </span>
                 </div>
-                <span className="w-8 h-8 rounded-full bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center group-hover:bg-white group-hover:text-black transition-colors">
-                  <ArrowUpRight className="w-4 h-4" />
-                </span>
-              </div>
-            </Link>
-
-            <Link
-              href="/shop?category=HOODIES"
-              className="group relative aspect-[3/4] rounded-2xl overflow-hidden border border-red-500/40 hover:border-red-500 bg-black shadow-2xl shadow-red-600/10 lg:-translate-y-8 transition-all duration-500"
-            >
-              <img
-                src="/images/products/hoodie-black-front.jpg"
-                alt="KRYZOR Apex Hoodie"
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent" />
-              <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-red-600 text-white text-[9px] font-mono font-bold tracking-widest shadow-lg shadow-red-600/30">
-                420 GSM
-              </div>
-              <div className="absolute bottom-3.5 inset-x-3.5 flex items-center justify-between">
-                <div>
-                  <span className="block text-[9px] font-mono tracking-[0.22em] text-red-400">
-                    02 // HEAVYWEIGHT
-                  </span>
-                  <span className="font-[family-name:var(--font-bebas)] text-2xl tracking-wider text-white">
-                    APEX FLEECE
-                  </span>
+                <div className="h-1.5 w-full bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-[#0095FF] via-[#C9B382] to-rose-500 shadow-[0_0_12px_rgba(0,149,255,0.65)]"
+                    style={{ width: "78%" }}
+                  />
                 </div>
-                <span className="w-8 h-8 rounded-full bg-red-600 text-white flex items-center justify-center group-hover:bg-white group-hover:text-black transition-colors">
-                  <ArrowUpRight className="w-4 h-4" />
-                </span>
+                <div className="flex flex-wrap items-center gap-3 pt-0.5">
+                  {ORIGIN_SWATCHES.map((sw) => (
+                    <span
+                      key={sw.name}
+                      className="inline-flex items-center gap-1.5 font-code text-[9px] uppercase tracking-wider text-[#BFC3C9]"
+                    >
+                      <span
+                        className="w-2.5 h-2.5 rounded-full border border-white/35"
+                        style={{ backgroundColor: sw.hex }}
+                      />
+                      <span>{sw.name}</span>
+                    </span>
+                  ))}
+                </div>
               </div>
-            </Link>
-          </motion.div>
+
+              <Link
+                href="/chapters/the-origin"
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0095FF]/15 border border-[#0095FF]/45 hover:bg-[#0095FF] text-[#0095FF] hover:text-white font-code text-[10px] font-semibold uppercase tracking-[0.2em] transition-colors shrink-0 self-start sm:self-center"
+              >
+                <span>CLAIM PIECE</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* 2. SLEEK CRIMSON MARQUEE TICKER */}
-      <div className="bg-gradient-to-r from-red-700 via-red-600 to-rose-600 text-white py-3.5 overflow-hidden border-b border-white/10">
-        <div className="animate-marquee flex items-center gap-8">
-          {[...marqueeItems, ...marqueeItems, ...marqueeItems].map((item, idx) => (
-            <div key={idx} className="flex items-center gap-8 shrink-0">
-              <span className="font-[family-name:var(--font-bebas)] text-2xl tracking-[0.2em] text-white">
-                {item}
+      {/* ANIMATED MARQUEE STRIP (DEEP MIDNIGHT NAVY) */}
+      <div className="border-b border-[#0095FF]/20 bg-[#0B1324] py-3.5 overflow-hidden">
+        <div className="animate-marquee">
+          {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((text, idx) => (
+            <div key={`${text}-${idx}`} className="flex items-center gap-8 pr-8 shrink-0">
+              <span className="font-code text-[11px] uppercase tracking-[0.28em] text-[#E2E8F0]/90">
+                {text}
               </span>
-              <span className="w-1.5 h-1.5 bg-white/80 rotate-45" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#0095FF] shadow-[0_0_8px_#0095FF]" />
             </div>
           ))}
         </div>
       </div>
 
-      {/* 3. DROP COUNTDOWN */}
-      <DropCountdown targetDate={settings.dropEndDate} title={settings.dropTitle} />
+      {/* SECTION 3: FEATURED COLLECTION — CHAPTER 01 THE ORIGIN (MIDNIGHT NAVY SURFACE) */}
+      <section className="relative py-24 px-4 sm:px-6 lg:px-8 border-b border-white/[0.08] bg-gradient-to-b from-[#0A1326] via-[#0C1528] to-[#080B12] overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 right-0 w-[460px] h-[460px] rounded-full blur-[160px] opacity-20"
+          style={{ background: "radial-gradient(circle, #0095FF 0%, transparent 70%)" }}
+        />
 
-      {/* 4. BRAND MANIFESTO */}
-      <section
-        id="manifesto"
-        className="relative py-24 sm:py-32 border-b border-white/10 px-4 overflow-hidden"
-      >
-        <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[250px] bg-red-600/10 rounded-full blur-[140px]" />
-
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.3 }}
-          variants={staggerContainer}
-          className="relative z-10 max-w-6xl mx-auto text-center"
-        >
-          <motion.div
-            variants={fadeUp}
-            className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[10px] font-mono tracking-[0.3em] text-zinc-400 uppercase"
-          >
-            <MapPin className="w-3 h-3 text-red-500" />
-            <span>002 // MANIFESTO // 6.9271° N, 79.8612° E</span>
-          </motion.div>
-
-          <motion.h2
-            variants={fadeUp}
-            className="font-[family-name:var(--font-bebas)] text-5xl sm:text-7xl lg:text-8xl leading-[0.94] tracking-wide mt-6"
-          >
-            WE DON&apos;T MAKE CLOTHES FOR THE CROWD.{" "}
-            <span className="text-zinc-500">WE MAKE MARKS FOR THOSE WHO</span>{" "}
-            <span className="bg-gradient-to-r from-red-500 to-rose-600 bg-clip-text text-transparent">
-              WALK WHERE THE LIGHT GIVES UP.
-            </span>
-          </motion.h2>
-        </motion.div>
-      </section>
-
-      {/* 5. NEW ARRIVALS WITH INTERACTIVE CATEGORY TABS */}
-      <section className="py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
-          <div>
-            <span className="text-[11px] font-mono tracking-[0.28em] text-red-500 uppercase">
-              {"// 003 // THE ARCHIVE"}
-            </span>
-            <h2 className="font-[family-name:var(--font-bebas)] text-6xl sm:text-7xl tracking-wide mt-1">
-              NEW ARRIVALS
-            </h2>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between lg:justify-end gap-3">
-            {/* Interactive Filter Pills */}
-            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white/[0.04] border border-white/10">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setActiveCategory(cat)}
-                  className={`px-4 py-1.5 rounded-full text-[10px] font-mono uppercase tracking-[0.18em] transition-all cursor-pointer ${
-                    activeCategory === cat
-                      ? "bg-white text-black font-bold shadow-sm"
-                      : "text-zinc-400 hover:text-white"
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
+        <div className="relative z-10 max-w-[1380px] mx-auto space-y-14">
+          <div className="grid lg:grid-cols-12 gap-10 items-end">
+            <div className="lg:col-span-7 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 flex items-center justify-center bg-[#0095FF]/15 border border-[#0095FF]/40 text-[#0095FF]">
+                  <ChapterSymbol symbolKey="origin" className="w-6 h-6" />
+                </div>
+                <span className="font-code text-xs uppercase tracking-[0.26em] text-[#0095FF]">
+                  FEATURED COLLECTION // DROP 001
+                </span>
+              </div>
+              <h2 className="font-display text-3xl sm:text-5xl font-bold uppercase tracking-[0.02em] text-[#F5F5F5]">
+                CHAPTER 01 — THE ORIGIN
+              </h2>
+              <p className="font-subheading text-sm uppercase tracking-[0.22em] text-[#C9B382]">
+                Everything Begins Somewhere.
+              </p>
             </div>
 
-            <Link
-              href="/shop"
-              className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-red-600 hover:bg-white text-white hover:text-black text-[11px] font-mono font-bold uppercase tracking-[0.2em] transition-all"
-            >
-              <span>VIEW ALL</span>
-              <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-            </Link>
+            <div className="lg:col-span-5 space-y-5">
+              <p className="text-sm text-[#BFC3C9] leading-relaxed">
+                The beginning of something greater. THE ORIGIN represents the courage to start, the
+                freedom to redefine yourself, and the first step towards becoming who you are meant
+                to be.
+              </p>
+              <Link
+                href="/chapters/the-origin"
+                className="inline-flex items-center gap-2.5 font-subheading text-xs font-semibold uppercase tracking-[0.22em] text-[#0095FF] border-b border-[#0095FF] pb-1.5 hover:text-[#F5F5F5] hover:border-[#F5F5F5] transition-colors"
+              >
+                <span>EXPLORE THE ORIGIN</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
           </div>
-        </div>
 
-        <motion.div
-          key={activeCategory}
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35 }}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-        >
-          {filteredArrivals.map((product, index) => (
-            <ProductCard key={product.id} product={product} index={index} />
-          ))}
-        </motion.div>
+          {originProducts.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {originProducts.map((product, idx) => (
+                <ProductCard key={product.id} product={product} index={idx} />
+              ))}
+            </div>
+          ) : (
+            <div className="p-10 bg-[#0B101C] border border-white/10 text-center">
+              <p className="font-code text-xs uppercase tracking-[0.2em] text-[#BFC3C9]">
+                Chapter 01 pieces are being prepared. Publish verified products in the Admin Dashboard.
+              </p>
+            </div>
+          )}
+        </div>
       </section>
 
-      {/* 6. FIND YOUR SHADE */}
-      <section className="py-24 border-t border-white/10 bg-[#08080c] px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-        <div className="pointer-events-none absolute inset-0 bg-noise opacity-35" />
-
-        <div className="relative z-10 max-w-7xl mx-auto">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
+      {/* SECTION 4: SHOP BY CATEGORY (SLATE-OBSIDIAN SURFACE) */}
+      <section className="py-24 px-4 sm:px-6 lg:px-8 border-b border-white/[0.08] bg-[#0E1118]">
+        <div className="max-w-[1380px] mx-auto space-y-12">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <span className="text-[11px] font-mono tracking-[0.28em] text-red-500 uppercase">
-                {"// 004 // COLLECTIONS"}
+              <span className="font-code text-[11px] uppercase tracking-[0.26em] text-[#C9B382]">
+                SILHOUETTES
               </span>
-              <h2 className="font-[family-name:var(--font-bebas)] text-6xl sm:text-7xl tracking-wide mt-1">
-                FIND YOUR SHADE.
+              <h2 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-[0.03em] text-[#F5F5F5] mt-2">
+                SHOP BY CATEGORY
               </h2>
             </div>
             <Link
               href="/shop"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/20 text-white text-xs font-mono font-bold uppercase tracking-widest hover:bg-white hover:text-black transition-all self-start sm:self-auto"
+              className="font-code text-xs uppercase tracking-[0.2em] text-[#0095FF] hover:text-[#F5F5F5] inline-flex items-center gap-1.5 transition-colors"
             >
-              <span>SHOP ALL SHADES</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
+              <span>VIEW ALL PRODUCTS</span>
+              <ArrowUpRight className="w-4 h-4" />
             </Link>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {shades.map((s) => (
+            {categories.map((cat) => (
               <Link
-                key={s.num}
-                href={s.href}
-                className="group relative aspect-[4/5] rounded-2xl overflow-hidden border border-white/10 hover:border-red-500/60 transition-all duration-500 bg-black shadow-xl"
+                key={cat.title}
+                href={cat.href}
+                className="group relative aspect-[4/5] overflow-hidden bg-[#07090F] border border-white/10 hover:border-white/35 transition-all duration-300 hover:-translate-y-1 block"
               >
-                <img
-                  src={s.image}
-                  alt={s.title}
-                  className="w-full h-full object-cover opacity-85 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700 ease-out"
+                {/* Colored top hairline accent */}
+                <span
+                  className="absolute top-0 inset-x-0 h-[2px] z-20 opacity-80 group-hover:opacity-100 transition-opacity"
+                  style={{ backgroundColor: cat.accent }}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
-
-                <div className="absolute top-4 inset-x-4 flex items-center justify-between">
-                  <span className="font-[family-name:var(--font-bebas)] text-4xl text-white/85">
-                    {s.num}
-                  </span>
-                  <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[9px] font-mono tracking-[0.2em] text-zinc-200">
-                    {s.tag}
+                <img
+                  src={cat.image}
+                  alt={cat.title}
+                  loading="lazy"
+                  className="w-full h-full object-cover opacity-75 group-hover:scale-[1.05] group-hover:opacity-90 transition-all duration-700"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#05070D] via-[#05070D]/35 to-transparent" />
+                <div className="absolute top-4 left-4">
+                  <span
+                    className="px-2.5 py-1 bg-[#05070D]/80 backdrop-blur-md border font-code text-[9px] uppercase tracking-[0.22em]"
+                    style={{ borderColor: `${cat.accent}66`, color: cat.accent }}
+                  >
+                    {cat.tag}
                   </span>
                 </div>
-
-                <div className="absolute bottom-5 inset-x-5 p-4 rounded-xl bg-black/55 backdrop-blur-md border border-white/10 group-hover:border-white/25 transition-colors flex items-end justify-between gap-3">
+                <div className="absolute inset-x-0 bottom-0 p-7 flex items-end justify-between gap-4">
                   <div>
-                    <h3 className="font-[family-name:var(--font-bebas)] text-3xl sm:text-4xl tracking-wider text-white leading-none">
-                      {s.title}
+                    <p className="font-code text-[10px] uppercase tracking-[0.22em] text-[#BFC3C9]">
+                      {cat.count > 0 ? `${cat.count} AVAILABLE` : "UPCOMING CATEGORY"}
+                    </p>
+                    <h3 className="font-display text-2xl font-bold uppercase tracking-[0.04em] text-[#F5F5F5] mt-1">
+                      {cat.title}
                     </h3>
-                    <p className="text-[11px] font-mono text-zinc-300 mt-1.5">{s.subtitle}</p>
+                    <p className="text-xs text-[#BFC3C9]/80 mt-1">{cat.subtitle}</p>
                   </div>
-                  <span className="shrink-0 w-9 h-9 rounded-full bg-red-600 text-white flex items-center justify-center group-hover:bg-white group-hover:text-black transition-colors">
+                  <span className="w-10 h-10 border border-white/30 group-hover:bg-[#0095FF] group-hover:border-[#0095FF] group-hover:text-white flex items-center justify-center transition-colors shrink-0">
                     <ArrowUpRight className="w-4 h-4" />
                   </span>
                 </div>
@@ -515,115 +517,164 @@ export function HomeClient({ products, settings }: HomeClientProps) {
         </div>
       </section>
 
-      {/* 7. BRAND STORY SPLIT ("A LITTLE DARKNESS. A LOT OF CHARACTER.") */}
-      <section className="py-24 border-t border-white/10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        <div className="grid lg:grid-cols-12 gap-12 items-center">
-          <div className="lg:col-span-5 relative">
-            <div className="relative aspect-[4/5] rounded-2xl overflow-hidden border border-white/15 bg-black shadow-2xl">
-              <img
-                src="/images/products/perf-tee-black-back.jpg"
-                alt="KRYZOR Spine Detail"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+      {/* SECTION 5: THE SEVEN CHAPTERS (INDIVIDUAL CHAPTER SIGNATURE ACCENT COLORS) */}
+      <section className="py-24 px-4 sm:px-6 lg:px-8 border-b border-white/[0.08] bg-[#07090F]">
+        <div className="max-w-[1380px] mx-auto space-y-14">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div className="space-y-3 max-w-2xl">
+              <span className="font-code text-[11px] uppercase tracking-[0.26em] text-[#0095FF]">
+                THE KRYZOR ARCHIVE
+              </span>
+              <h2 className="font-display text-3xl sm:text-5xl font-bold uppercase tracking-[0.03em] text-[#F5F5F5]">
+                THE SEVEN CHAPTERS
+              </h2>
+              <p className="text-sm text-[#BFC3C9] leading-relaxed">
+                Seven Chapters. One Journey. Your Legacy. Each permanent collection carries its own
+                color identity, symbolism, and stage of personal evolution.
+              </p>
             </div>
-
-            {/* Floating Spec Badge */}
-            <div className="absolute -bottom-5 -right-3 sm:right-6 p-4 rounded-xl bg-[#0d0d14]/95 backdrop-blur-xl border border-white/15 shadow-2xl">
-              <div className="text-[10px] font-mono tracking-[0.25em] text-red-400 uppercase">
-                FABRIC ENGINE
-              </div>
-              <div className="font-[family-name:var(--font-bebas)] text-3xl tracking-wider text-white mt-0.5">
-                240 – 420 GSM
-              </div>
-            </div>
+            <Link
+              href="/chapters"
+              className="inline-flex items-center gap-2 font-subheading text-xs font-semibold uppercase tracking-[0.22em] text-[#F5F5F5] bg-[#0B1220] border border-[#0095FF]/40 hover:bg-[#0095FF] hover:border-[#0095FF] px-6 py-3.5 transition-colors self-start lg:self-auto"
+            >
+              <span>EXPLORE ALL CHAPTERS</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
 
-          <div className="lg:col-span-7 space-y-7 pt-4 lg:pt-0">
-            <span className="text-[11px] font-mono tracking-[0.28em] text-red-500 uppercase">
-              {"// 005 // ABOUT THE BRAND"}
-            </span>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+            {chapters.map((chapter) => {
+              const released = chapter.status === "AVAILABLE";
+              const backdrop = chapter.coverImage || CHAPTER_CARD_BACKDROPS[chapter.slug];
+              const accent = CHAPTER_ACCENTS[chapter.slug] || "#0095FF";
+              return (
+                <Link
+                  key={chapter.slug}
+                  href={`/chapters/${chapter.slug}`}
+                  className="group relative overflow-hidden p-6 bg-[#0C101A] border border-white/[0.09] hover:border-white/30 transition-all duration-300 flex flex-col justify-between min-h-[285px] hover:-translate-y-1"
+                >
+                  {/* Signature Chapter Top Accent Bar */}
+                  <span
+                    className="absolute top-0 inset-x-0 h-[3px] z-20"
+                    style={{ backgroundColor: accent }}
+                  />
 
-            <h2 className="font-[family-name:var(--font-bebas)] text-6xl sm:text-7xl leading-[0.92] tracking-wide">
-              A LITTLE DARKNESS.{" "}
-              <span className="text-zinc-400">A LOT OF CHARACTER.</span>
-            </h2>
+                  {backdrop && (
+                    <div className="absolute inset-0 pointer-events-none">
+                      <img
+                        src={backdrop}
+                        alt={chapter.name}
+                        loading="lazy"
+                        className="w-full h-full object-cover opacity-15 group-hover:opacity-30 group-hover:scale-105 transition-all duration-700"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#07090F] via-[#0B0F1A]/85 to-[#0B0F1A]/55" />
+                    </div>
+                  )}
 
-            <p className="text-sm sm:text-base text-zinc-400 max-w-xl leading-relaxed">
-              Every KRYZOR garment is engineered for longevity — heavyweight 240 GSM combed
-              cotton tees, 420 GSM structured hoodies, and moisture-wicking athletic cuts
-              designed in Sri Lanka for those who refuse average.
-            </p>
+                  <div className="relative z-10 space-y-5">
+                    <div className="flex items-center justify-between">
+                      <span
+                        className="font-code text-xs font-semibold uppercase tracking-[0.24em]"
+                        style={{ color: accent }}
+                      >
+                        CHAPTER {chapter.number}
+                      </span>
+                      <span
+                        className={`px-2.5 py-0.5 font-code text-[10px] uppercase tracking-[0.18em] border ${
+                          released
+                            ? "bg-[#0095FF] text-white border-[#0095FF] font-semibold"
+                            : "bg-[#05070D]/85 text-[#BFC3C9]/80 border-white/15"
+                        }`}
+                      >
+                        {released ? "LIVE NOW" : "COMING SOON"}
+                      </span>
+                    </div>
 
-            <div className="grid grid-cols-3 gap-4 pt-6 border-t border-white/10">
-              <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.08]">
-                <div className="font-[family-name:var(--font-bebas)] text-4xl text-white">
-                  420 GSM
-                </div>
-                <div className="text-[10px] font-mono text-zinc-400 uppercase tracking-widest mt-1">
-                  HEAVY FLEECE
-                </div>
-              </div>
-              <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.08]">
-                <div className="font-[family-name:var(--font-bebas)] text-4xl text-red-500">
-                  DROP 01
-                </div>
-                <div className="text-[10px] font-mono text-zinc-400 uppercase tracking-widest mt-1">
-                  LIMITED RUN
-                </div>
-              </div>
-              <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.08]">
-                <div className="font-[family-name:var(--font-bebas)] text-4xl text-white">
-                  S–2XL
-                </div>
-                <div className="text-[10px] font-mono text-zinc-400 uppercase tracking-widest mt-1">
-                  FULL SIZING
-                </div>
-              </div>
-            </div>
+                    <div
+                      className="w-12 h-12 flex items-center justify-center border bg-[#05070D]/70 backdrop-blur-sm transition-colors"
+                      style={{ borderColor: `${accent}44`, color: accent }}
+                    >
+                      <ChapterSymbol symbolKey={chapter.symbolKey} className="w-7 h-7" />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <h3 className="font-display text-xl font-bold uppercase tracking-[0.06em] text-[#F5F5F5]">
+                        {chapter.name}
+                      </h3>
+                      <p className="text-xs text-[#BFC3C9]/85 leading-relaxed">
+                        {chapter.meaning}
+                      </p>
+                    </div>
+
+                    {/* Chapter Color Swatches */}
+                    <div className="flex items-center gap-1.5 pt-1">
+                      {chapter.colorPalette.map((sw) => (
+                        <span
+                          key={sw.name}
+                          title={sw.name}
+                          className="w-3.5 h-3.5 rounded-full border border-white/30"
+                          style={{ backgroundColor: sw.hex }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="relative z-10 pt-4 mt-5 border-t border-white/[0.08] flex items-center justify-between font-code text-[10px] uppercase tracking-[0.2em] text-[#BFC3C9] group-hover:text-[#F5F5F5]">
+                    <span>{released ? "SHOP CHAPTER" : "READ STORY"}</span>
+                    {released ? (
+                      <ArrowUpRight className="w-3.5 h-3.5" style={{ color: accent }} />
+                    ) : (
+                      <Lock className="w-3.5 h-3.5 opacity-60" />
+                    )}
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* 8. THE RITUAL (HOW MANUAL PAYMENT & DISPATCH WORKS) */}
-      <section className="py-24 border-t border-white/10 bg-[#08080c] px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
-            <div>
-              <span className="text-[11px] font-mono tracking-[0.28em] text-red-500 uppercase">
-                {"// 006 // STORE STANDARDS"}
-              </span>
-              <h2 className="font-[family-name:var(--font-bebas)] text-6xl sm:text-7xl tracking-wide mt-1">
-                THE RITUAL.
-              </h2>
-            </div>
-            <p className="text-xs font-mono text-zinc-400 max-w-sm">
-              Transparent Sri Lankan bank transfer checkout with fast manual verification and
-              real-time order tracking.
-            </p>
+      {/* SECTION 6: TECHNICAL CRAFTSMANSHIP SPECS (MIDNIGHT-GRAPHITE SURFACE) */}
+      <section className="py-20 px-4 sm:px-6 lg:px-8 border-b border-white/[0.08] bg-[#0B101C]">
+        <div className="max-w-[1380px] mx-auto space-y-12">
+          <div className="text-center space-y-3">
+            <span className="font-code text-[11px] uppercase tracking-[0.28em] text-[#0095FF]">
+              ENGINEERED STANDARD
+            </span>
+            <h2 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-[0.03em] text-[#F5F5F5]">
+              BUILT BEYOND ORDINARY
+            </h2>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {ritualSteps.map((step) => {
-              const Icon = step.icon;
+            {BRAND_SPECS.map((spec) => {
+              const Icon = spec.icon;
               return (
                 <div
-                  key={step.num}
-                  className="group relative p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-red-500/50 hover:bg-white/[0.04] transition-all duration-300 flex flex-col justify-between gap-8"
+                  key={spec.title}
+                  className="p-6 bg-[#070A12] border border-white/[0.08] hover:border-white/25 transition-colors space-y-4"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="font-[family-name:var(--font-bebas)] text-5xl text-zinc-700 group-hover:text-white/80 transition-colors">
-                      {step.num}
-                    </span>
-                    <div className="w-10 h-10 rounded-xl bg-red-600/10 border border-red-500/20 flex items-center justify-center text-red-500 group-hover:bg-red-600 group-hover:text-white transition-colors">
-                      <Icon className="w-4 h-4" />
-                    </div>
+                  <div
+                    className="w-11 h-11 flex items-center justify-center border"
+                    style={{
+                      backgroundColor: `${spec.accent}18`,
+                      borderColor: `${spec.accent}45`,
+                      color: spec.accent,
+                    }}
+                  >
+                    <Icon className="w-5 h-5" />
                   </div>
-                  <div>
-                    <h3 className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-white">
-                      {step.title}
+                  <div className="space-y-1.5">
+                    <p
+                      className="font-code text-[10px] uppercase tracking-[0.24em]"
+                      style={{ color: spec.accent }}
+                    >
+                      {spec.eyebrow}
+                    </p>
+                    <h3 className="font-display text-lg font-bold uppercase tracking-[0.05em] text-[#F5F5F5]">
+                      {spec.title}
                     </h3>
-                    <p className="text-sm text-zinc-400 mt-2.5 leading-relaxed">{step.desc}</p>
+                    <p className="text-xs text-[#BFC3C9]/80 leading-relaxed">{spec.desc}</p>
                   </div>
                 </div>
               );
@@ -632,146 +683,128 @@ export function HomeClient({ products, settings }: HomeClientProps) {
         </div>
       </section>
 
-      {/* 9. WHAT PEOPLE ARE SAYING */}
-      <section className="py-24 border-t border-white/10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
-          <div>
-            <span className="text-[11px] font-mono tracking-[0.28em] text-red-500 uppercase">
-              {"// 007 // VOICES"}
-            </span>
-            <h2 className="font-[family-name:var(--font-bebas)] text-6xl sm:text-7xl tracking-wide mt-1">
-              WHAT PEOPLE ARE SAYING
-            </h2>
-          </div>
-
-          <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/[0.03] border border-white/10 text-xs font-mono text-zinc-300 self-start sm:self-auto">
-            <div className="flex items-center gap-0.5 text-red-500">
-              {[...Array(5)].map((_, i) => (
-                <Star key={i} className="w-3.5 h-3.5 fill-current" />
-              ))}
-            </div>
-            <span className="font-bold text-white">4.9 / 5.0</span>
-            <span className="text-zinc-500">VERIFIED DROPS</span>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {reviews.map((rev, idx) => (
-            <div
-              key={idx}
-              className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition-all duration-300 flex flex-col justify-between gap-5"
-            >
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1 text-red-500">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="w-3.5 h-3.5 fill-current" />
-                    ))}
-                  </div>
-                  <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">
-                    {rev.item}
-                  </span>
-                </div>
-
-                <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-white">
-                  {rev.title}
-                </h3>
-
-                <p className="text-sm text-zinc-400 leading-relaxed">&ldquo;{rev.text}&rdquo;</p>
-              </div>
-
-              <div className="pt-4 border-t border-white/[0.08] flex items-center justify-between text-[11px] font-mono text-zinc-400">
-                <span>
-                  {rev.name} — {rev.location}
-                </span>
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 10. WORN YOUR WAY (INTERACTIVE ASYMMETRIC LOOKBOOK BENTO) */}
-      <section className="py-24 border-t border-white/10 bg-[#08080c] px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
+      {/* SECTION 7: FEATURED PRODUCTS */}
+      <section className="py-24 px-4 sm:px-6 lg:px-8 border-b border-white/[0.08] bg-[#0E1118]">
+        <div className="max-w-[1380px] mx-auto space-y-12">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <span className="text-[11px] font-mono tracking-[0.28em] text-red-500 uppercase">
-                {"// 008 // LOOKBOOK"}
+              <span className="font-code text-[11px] uppercase tracking-[0.26em] text-[#0095FF]">
+                VERIFIED RELEASES
               </span>
-              <h2 className="font-[family-name:var(--font-bebas)] text-6xl sm:text-7xl tracking-wide mt-1">
-                WORN YOUR WAY.
+              <h2 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-[0.03em] text-[#F5F5F5] mt-2">
+                FEATURED PIECES
               </h2>
             </div>
             <Link
               href="/shop"
-              className="group inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-black font-mono text-xs font-bold uppercase tracking-[0.2em] hover:bg-red-600 hover:text-white transition-all self-start sm:self-auto"
+              className="font-code text-xs uppercase tracking-[0.2em] text-[#0095FF] hover:text-[#F5F5F5] inline-flex items-center gap-1.5 transition-colors"
             >
-              <span>SHOP THE LOOK</span>
-              <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              <span>SHOP FULL CATALOG</span>
+              <ArrowUpRight className="w-4 h-4" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-            {/* Large Left Feature Tile */}
-            <Link
-              href={lookbookItems[0].href}
-              className="group md:col-span-6 relative aspect-[4/5] rounded-2xl overflow-hidden border border-white/10 hover:border-white/30 bg-black transition-colors"
-            >
-              <img
-                src={lookbookItems[0].src}
-                alt={lookbookItems[0].alt}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
-              <div className="absolute bottom-5 inset-x-5 flex items-end justify-between">
-                <div>
-                  <span className="text-[10px] font-mono tracking-[0.22em] text-red-400">
-                    {lookbookItems[0].sub}
-                  </span>
-                  <div className="font-[family-name:var(--font-bebas)] text-3xl sm:text-4xl tracking-wider text-white">
-                    {lookbookItems[0].label}
-                  </div>
-                </div>
-                <span className="px-3.5 py-2 rounded-full bg-white/95 text-black text-[10px] font-mono font-bold uppercase tracking-widest opacity-90 group-hover:bg-red-600 group-hover:text-white transition-colors">
-                  SHOP FIT
-                </span>
-              </div>
-            </Link>
-
-            {/* Right 2x2 Grid */}
-            <div className="md:col-span-6 grid grid-cols-2 gap-4">
-              {lookbookItems.slice(1).map((item) => (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className="group relative aspect-[4/5] rounded-2xl overflow-hidden border border-white/10 hover:border-white/30 bg-black transition-colors"
-                >
-                  <img
-                    src={item.src}
-                    alt={item.alt}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
-                  <div className="absolute bottom-3.5 inset-x-3.5 flex items-end justify-between gap-2">
-                    <div>
-                      <span className="block text-[9px] font-mono tracking-[0.2em] text-zinc-400">
-                        {item.sub}
-                      </span>
-                      <span className="font-[family-name:var(--font-bebas)] text-xl sm:text-2xl tracking-wider text-white leading-none">
-                        {item.label}
-                      </span>
-                    </div>
-                    <span className="w-7 h-7 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center text-white group-hover:bg-red-600 transition-colors shrink-0">
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </span>
-                  </div>
-                </Link>
-              ))}
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {featuredProducts.map((product, idx) => (
+              <ProductCard key={product.id} product={product} index={idx} />
+            ))}
           </div>
         </div>
       </section>
+
+      {/* SECTION 8: BRAND PHILOSOPHY (EDITORIAL + CHAMPAGNE GOLD & BLUE GLOW) */}
+      <section className="relative py-28 sm:py-36 px-4 sm:px-6 lg:px-8 border-b border-white/[0.08] overflow-hidden bg-[#06080E]">
+        <div className="absolute inset-0">
+          <img
+            src="/images/editorial/hero-story.jpg"
+            alt="KRYZOR Brand Philosophy"
+            loading="lazy"
+            className="w-full h-full object-cover opacity-25"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#06080E] via-[#0A1324]/70 to-[#06080E]" />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[540px] h-64 rounded-full blur-[140px] opacity-25"
+            style={{ background: "radial-gradient(circle, #C9B382 0%, #0095FF 55%, transparent 80%)" }}
+          />
+        </div>
+
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.3 }}
+          variants={fadeUp}
+          className="relative z-10 max-w-4xl mx-auto text-center space-y-8"
+        >
+          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#C9B382]/10 backdrop-blur-md border border-[#C9B382]/40 font-code text-[10px] uppercase tracking-[0.3em] text-[#C9B382]">
+            BRAND PHILOSOPHY
+          </span>
+          <h2 className="font-display text-4xl sm:text-6xl font-bold uppercase tracking-[0.02em] text-[#F5F5F5]">
+            MORE THAN CLOTHING.
+          </h2>
+          <p className="text-lg sm:text-2xl text-[#E2E8F0]/90 leading-relaxed font-light max-w-2xl mx-auto">
+            Every piece carries a meaning. Every chapter tells a story. Every journey leaves a mark.
+          </p>
+          <div className="pt-2">
+            <Link
+              href="/our-story"
+              className="inline-flex items-center gap-3 px-8 py-4 bg-[#C9B382] hover:bg-[#D8C59B] text-[#05070D] font-subheading text-xs font-semibold uppercase tracking-[0.22em] transition-all duration-300"
+            >
+              <span>OUR STORY</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </motion.div>
+      </section>
+
+      {/* SECTION 9: LOOKBOOK */}
+      <section className="py-24 px-4 sm:px-6 lg:px-8 bg-[#080B12]">
+        <div className="max-w-[1380px] mx-auto space-y-12">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <span className="font-code text-[11px] uppercase tracking-[0.26em] text-[#0095FF]">
+                EDITORIAL ARCHIVE
+              </span>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-[0.03em] text-[#F5F5F5] mt-2">
+                LOOKBOOK
+              </h2>
+            </div>
+            <Link
+              href="/lookbook"
+              className="font-code text-xs uppercase tracking-[0.2em] text-[#0095FF] hover:text-[#F5F5F5] inline-flex items-center gap-1.5 transition-colors"
+            >
+              <span>VIEW FULL LOOKBOOK</span>
+              <ArrowUpRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {lookbook.slice(0, 4).map((item) => (
+              <Link
+                key={item.id}
+                href="/lookbook"
+                className="group relative aspect-[3/4] overflow-hidden bg-[#0E1118] border border-white/10 hover:border-[#0095FF]/60 transition-all duration-300 hover:-translate-y-1 block"
+              >
+                <img
+                  src={item.imageUrl}
+                  alt={item.title}
+                  loading="lazy"
+                  className="w-full h-full object-cover opacity-85 group-hover:scale-[1.05] group-hover:opacity-100 transition-all duration-700"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#05070D]/95 via-transparent to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-5">
+                  <p className="font-code text-[10px] uppercase tracking-[0.2em] text-[#0095FF]">
+                    {item.title}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 10: NEWSLETTER */}
+      <NewsletterSection />
     </div>
   );
 }

@@ -2,8 +2,41 @@
 
 import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Search, Clock, CheckCircle2, XCircle, Package, Truck } from "lucide-react";
+import {
+  Search,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  Package,
+  Truck,
+  Box,
+  ExternalLink,
+} from "lucide-react";
 import type { Order } from "@/types";
+import { PageHeroBanner } from "@/components/PageHeroBanner";
+
+const STATUS_STEPS = [
+  { key: "PENDING", label: "PENDING", icon: Clock },
+  { key: "CONFIRMED", label: "CONFIRMED", icon: CheckCircle2 },
+  { key: "PROCESSING", label: "PROCESSING", icon: Package },
+  { key: "PACKED", label: "PACKED", icon: Box },
+  { key: "DISPATCHED", label: "DISPATCHED", icon: Truck },
+  { key: "DELIVERED", label: "DELIVERED", icon: CheckCircle2 },
+] as const;
+
+function getStepRank(status: string): number {
+  const map: Record<string, number> = {
+    PENDING: 0,
+    PAYMENT_PENDING: 0,
+    CONFIRMED: 1,
+    PROCESSING: 2,
+    PACKED: 3,
+    DISPATCHED: 4,
+    SHIPPED: 4,
+    DELIVERED: 5,
+  };
+  return map[status] ?? 0;
+}
 
 function TrackOrderContent() {
   const searchParams = useSearchParams();
@@ -21,9 +54,7 @@ function TrackOrderContent() {
     try {
       const res = await fetch(`/api/orders/${encodeURIComponent(id.trim())}`);
       const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Order not found");
-      }
+      if (!res.ok) throw new Error(data.error || "Order not found");
       setOrder(data.order);
     } catch (err) {
       setOrder(null);
@@ -34,9 +65,7 @@ function TrackOrderContent() {
   };
 
   useEffect(() => {
-    if (initialId) {
-      fetchOrder(initialId);
-    }
+    if (initialId) fetchOrder(initialId);
   }, [initialId]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -44,171 +73,181 @@ function TrackOrderContent() {
     fetchOrder(orderIdInput);
   };
 
-  const renderStatusBadge = (o: Order) => {
-    if (o.paymentStatus === "REJECTED") {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-rose-500/15 border border-rose-500/40 text-rose-400 text-xs font-mono font-bold">
-          <XCircle className="w-4 h-4" /> PAYMENT REJECTED
-        </span>
-      );
-    }
-    if (o.paymentStatus === "PENDING_VERIFICATION") {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/15 border border-amber-500/40 text-amber-400 text-xs font-mono font-bold">
-          <Clock className="w-4 h-4" /> PAYMENT VERIFICATION PENDING
-        </span>
-      );
-    }
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-xs font-mono font-bold">
-        <CheckCircle2 className="w-4 h-4" /> PAYMENT VERIFIED • {o.orderStatus}
-      </span>
-    );
-  };
+  const currentRank = order ? getStepRank(order.orderStatus) : -1;
+  const isTerminated = order?.orderStatus === "CANCELLED" || order?.orderStatus === "RETURNED";
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-      <div className="mb-10">
-        <span className="text-[11px] font-mono tracking-[0.25em] text-[#0095ff] uppercase">
-          // LIVE ORDER STATUS
-        </span>
-        <h1 className="font-[family-name:var(--font-bebas)] text-5xl sm:text-6xl tracking-wide mt-1">
-          TRACK YOUR ORDER
-        </h1>
-        <p className="text-sm text-zinc-400 mt-2">
-          Enter your KRYZOR Order ID (e.g. <span className="font-mono text-white">KRZ-2026-1042</span>) to check slip verification and delivery status.
-        </p>
-      </div>
+    <div className="bg-[#0D0D0D] text-[#F5F5F5] min-h-[75vh]">
+      <PageHeroBanner
+        image="/images/products/perf-tee-navy-back.jpg"
+        imageAlt="KRYZOR Order Tracking"
+        eyebrow="ORDER TRACKING"
+        title="TRACK YOUR ORDER"
+        description="Enter your KRYZOR Order ID (e.g. KRZ-2026-1042) to check payment verification, packing, and courier dispatch details."
+        compact
+      />
 
-      <form onSubmit={handleSubmit} className="flex gap-3 mb-10">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={orderIdInput}
-            onChange={(e) => setOrderIdInput(e.target.value)}
-            placeholder="ENTER ORDER ID (E.G. KRZ-2026-XXXX)"
-            className="w-full bg-[#0b0b10] border border-white/15 pl-10 pr-4 py-3.5 text-xs font-mono uppercase tracking-wider text-white focus:outline-none focus:border-[#0095ff]"
-          />
-        </div>
-        <button
-          type="submit"
-          disabled={loading}
-          className="px-7 py-3.5 bg-white text-black font-mono text-xs font-bold uppercase tracking-[0.2em] hover:bg-[#0095ff] hover:text-white transition-colors cursor-pointer"
-        >
-          {loading ? "CHECKING..." : "TRACK"}
-        </button>
-      </form>
+      <div className="max-w-4xl mx-auto py-14 px-4 sm:px-6 lg:px-8 space-y-10">
 
-      {error && (
-        <div className="p-4 bg-rose-500/15 border border-rose-500/40 text-xs font-mono text-rose-300">
-          {error}
-        </div>
-      )}
-
-      {order && (
-        <div className="bg-[#0b0b10] border border-white/10 p-6 sm:p-8 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-6">
-            <div>
-              <span className="text-[11px] font-mono text-zinc-500">ORDER ID</span>
-              <h2 className="font-[family-name:var(--font-bebas)] text-4xl tracking-wider text-white">
-                {order.id}
-              </h2>
-            </div>
-            {renderStatusBadge(order)}
+        <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-[#BFC3C9]/60 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={orderIdInput}
+              onChange={(e) => setOrderIdInput(e.target.value)}
+              placeholder="ENTER ORDER ID (E.G. KRZ-2026-XXXX)"
+              className="w-full bg-[#121215] border border-[#363636] pl-10 pr-4 py-3.5 font-code text-xs uppercase tracking-wider text-[#F5F5F5] focus:outline-none focus:border-[#F5F5F5]"
+            />
           </div>
+          <button
+            type="submit"
+            disabled={loading}
+            className="px-8 py-3.5 bg-[#F5F5F5] text-[#0D0D0D] hover:bg-[#BFC3C9] font-subheading text-xs font-semibold uppercase tracking-[0.22em] transition-colors cursor-pointer"
+          >
+            {loading ? "CHECKING..." : "TRACK"}
+          </button>
+        </form>
 
-          {/* Stepper */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
-            {[
-              { label: "SLIP UPLOADED", active: true, icon: Clock },
-              {
-                label: "PAYMENT VERIFIED",
-                active: order.paymentStatus === "VERIFIED",
-                icon: CheckCircle2,
-              },
-              {
-                label: "PROCESSING",
-                active: ["PROCESSING", "SHIPPED", "DELIVERED"].includes(order.orderStatus),
-                icon: Package,
-              },
-              {
-                label: "SHIPPED / DELIVERED",
-                active: ["SHIPPED", "DELIVERED"].includes(order.orderStatus),
-                icon: Truck,
-              },
-            ].map((step, i) => {
-              const Icon = step.icon;
-              return (
-                <div
-                  key={i}
-                  className={`p-3 border ${
-                    step.active
-                      ? "border-[#0095ff]/60 bg-[#0095ff]/10 text-white"
-                      : "border-white/10 bg-[#050507] text-zinc-500"
-                  }`}
-                >
-                  <Icon className="w-4 h-4 mb-2" />
-                  <span className="text-[10px] tracking-wider block">{step.label}</span>
-                </div>
-              );
-            })}
+        {error && (
+          <div className="p-4 bg-rose-500/10 border border-rose-500/40 font-code text-xs text-rose-300">
+            {error}
           </div>
+        )}
 
-          {order.adminNote && (
-            <div className="p-4 bg-[#050507] border border-white/10 text-xs font-mono">
-              <span className="text-zinc-500 block mb-1">ADMIN NOTE:</span>
-              <span className="text-zinc-200">{order.adminNote}</span>
-            </div>
-          )}
-
-          {/* Items & Delivery */}
-          <div className="grid sm:grid-cols-2 gap-6 pt-2 border-t border-white/10 text-xs font-mono">
-            <div className="space-y-2">
-              <p className="text-zinc-500 uppercase">DELIVERY DETAILS</p>
-              <p className="text-white font-bold">{order.customerName}</p>
-              <p className="text-zinc-300">{order.customerPhone}</p>
-              <p className="text-zinc-400">
-                {order.deliveryAddress}, {order.city}
-              </p>
-            </div>
-            <div className="space-y-2">
-              <p className="text-zinc-500 uppercase">PAYMENT SUMMARY</p>
-              <p className="text-white font-bold text-base">
-                LKR {order.totalAmount.toLocaleString()}.00
-              </p>
-              <p className="text-zinc-400">Method: Bank Transfer (Slip Uploaded)</p>
-            </div>
-          </div>
-
-          <div className="border-t border-white/10 pt-4 space-y-3">
-            <p className="text-xs font-mono text-zinc-500 uppercase">ORDERED ITEMS</p>
-            {order.items.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center justify-between text-xs bg-[#050507] p-3 border border-white/10"
-              >
-                <div className="flex items-center gap-3">
-                  <img
-                    src={item.productImage}
-                    alt={item.productName}
-                    className="w-10 h-12 object-cover"
-                  />
-                  <div>
-                    <p className="font-bold text-white">{item.productName}</p>
-                    <p className="font-mono text-zinc-400">
-                      SIZE: {item.size} • QTY: {item.quantity}
-                    </p>
-                  </div>
-                </div>
-                <span className="font-mono font-bold">
-                  LKR {(item.unitPrice * item.quantity).toLocaleString()}
-                </span>
+        {order && (
+          <div className="bg-[#121215] border border-[#363636] p-6 sm:p-8 space-y-8">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#363636]/70 pb-6">
+              <div>
+                <span className="font-code text-[11px] text-[#BFC3C9]/70">ORDER ID</span>
+                <h2 className="font-display text-3xl font-bold tracking-wider">{order.id}</h2>
               </div>
-            ))}
+              <span
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 font-code text-xs font-semibold uppercase border ${
+                  isTerminated
+                    ? "bg-rose-500/10 border-rose-500/40 text-rose-400"
+                    : "bg-[#14243D]/60 border-[#BFC3C9]/40 text-[#F5F5F5]"
+                }`}
+              >
+                {isTerminated ? <XCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
+                <span>
+                  {order.orderStatus} • {order.paymentStatus.replace("_", " ")}
+                </span>
+              </span>
+            </div>
+
+            {!isTerminated && (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 font-code">
+                {STATUS_STEPS.map((step, i) => {
+                  const Icon = step.icon;
+                  const active = i <= currentRank;
+                  return (
+                    <div
+                      key={step.key}
+                      className={`p-3 border ${
+                        active
+                          ? "border-[#F5F5F5] bg-[#14243D]/40 text-[#F5F5F5]"
+                          : "border-[#363636]/70 bg-[#0D0D0D] text-[#BFC3C9]/50"
+                      }`}
+                    >
+                      <Icon className="w-4 h-4 mb-2" />
+                      <span className="text-[10px] tracking-wider block">{step.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Courier / Tracking Information */}
+            {(order.courierName || order.waybillNumber || order.trackingLink) && (
+              <div className="p-4 bg-[#0D0D0D] border border-[#363636] font-code text-xs space-y-2">
+                <p className="text-[#BFC3C9]/70 uppercase tracking-widest">COURIER &amp; WAYBILL</p>
+                {order.courierName && (
+                  <p>
+                    COURIER: <span className="text-[#F5F5F5]">{order.courierName}</span>
+                  </p>
+                )}
+                {order.waybillNumber && (
+                  <p>
+                    WAYBILL NO: <span className="text-[#F5F5F5]">{order.waybillNumber}</span>
+                  </p>
+                )}
+                {order.trackingLink && (
+                  <a
+                    href={order.trackingLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-[#0095ff] hover:underline pt-1"
+                  >
+                    <span>OPEN COURIER TRACKING</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
+              </div>
+            )}
+
+            {order.adminNote && (
+              <div className="p-4 bg-[#0D0D0D] border border-[#363636] font-code text-xs">
+                <span className="text-[#BFC3C9]/70 block mb-1">UPDATE NOTE</span>
+                <span className="text-[#F5F5F5]">{order.adminNote}</span>
+              </div>
+            )}
+
+            <div className="grid sm:grid-cols-2 gap-6 pt-2 border-t border-[#363636]/70 font-code text-xs">
+              <div className="space-y-1.5">
+                <p className="text-[#BFC3C9]/70 uppercase">DELIVERY DETAILS</p>
+                <p className="text-[#F5F5F5] font-semibold">{order.customerName}</p>
+                <p className="text-[#BFC3C9]">{order.customerPhone}</p>
+                <p className="text-[#BFC3C9]">
+                  {order.deliveryAddress}, {order.city}
+                  {order.district ? `, ${order.district}` : ""}
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-[#BFC3C9]/70 uppercase">PAYMENT SUMMARY</p>
+                <p className="text-[#F5F5F5] font-semibold text-base">
+                  LKR {order.totalAmount.toLocaleString()}.00
+                </p>
+                {order.discountAmount ? (
+                  <p className="text-emerald-400">
+                    Discount ({order.discountCode}): -LKR {order.discountAmount.toLocaleString()}
+                  </p>
+                ) : null}
+                <p className="text-[#BFC3C9]">
+                  Method: {order.paymentMethod.replace("_", " ")}
+                </p>
+              </div>
+            </div>
+
+            <div className="border-t border-[#363636]/70 pt-5 space-y-3">
+              <p className="font-code text-xs text-[#BFC3C9]/70 uppercase">ORDERED PIECES</p>
+              {order.items.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between text-xs bg-[#0D0D0D] p-3.5 border border-[#363636]/70"
+                >
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={item.productImage}
+                      alt={item.productName}
+                      className="w-10 h-12 object-cover"
+                    />
+                    <div>
+                      <p className="font-semibold text-[#F5F5F5]">{item.productName}</p>
+                      <p className="font-code text-[#BFC3C9]">
+                        SIZE {item.size} • {item.color} • QTY {item.quantity}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="font-code font-semibold">
+                    LKR {(item.unitPrice * item.quantity).toLocaleString()}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
@@ -217,7 +256,7 @@ export default function TrackOrderPage() {
   return (
     <Suspense
       fallback={
-        <div className="max-w-4xl mx-auto px-4 py-14 text-xs font-mono text-zinc-400">
+        <div className="max-w-4xl mx-auto px-4 py-16 font-code text-xs text-[#BFC3C9]">
           Loading order tracker...
         </div>
       }

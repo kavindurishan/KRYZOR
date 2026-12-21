@@ -2,24 +2,46 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { ShoppingBag, Menu, X, ShieldCheck } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  ShoppingBag,
+  Menu,
+  X,
+  Search,
+  User,
+  Heart,
+  ChevronDown,
+} from "lucide-react";
 import { useCart } from "./CartContext";
+import { useWishlist } from "./WishlistContext";
 import { BrandLogo } from "./BrandLogo";
+
+const SHOP_DROPDOWN_LINKS = [
+  { href: "/shop", label: "All Products" },
+  { href: "/shop?type=REGULAR_TSHIRT", label: "Regular T-Shirts" },
+  { href: "/shop?type=OVERSIZED_TSHIRT", label: "Oversized T-Shirts" },
+  { href: "/shop?type=HOODIE", label: "Hoodies" },
+  { href: "/shop?filter=new", label: "New Arrivals" },
+  { href: "/shop?filter=limited", label: "Limited Editions" },
+];
 
 export function Navbar() {
   const pathname = usePathname();
-  const { totalItems, setIsOpen } = useCart();
+  const router = useRouter();
+  const { totalItems: cartCount, setIsOpen: setCartOpen } = useCart();
+  const { totalItems: wishlistCount } = useWishlist();
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileShopOpen, setMobileShopOpen] = useState(false);
+  const [shopDropdownOpen, setShopDropdownOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const [scrolled, setScrolled] = useState(false);
 
   const isAdmin = pathname?.startsWith("/admin");
-  const isHome = pathname === "/";
 
   useEffect(() => {
-    const onScroll = () => {
-      setScrolled(window.scrollY > 12);
-    };
+    const onScroll = () => setScrolled(window.scrollY > 18);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -27,125 +49,313 @@ export function Navbar() {
 
   if (isAdmin) return null;
 
-  const navLinks = [
-    { href: "/", label: "Home" },
-    { href: "/shop", label: "Shop" },
-    { href: "/shop?category=OVERSIZED", label: "Oversized" },
-    { href: "/shop?category=HOODIES", label: "Hoodies" },
-    { href: "/#manifesto", label: "Manifesto" },
-    { href: "/track-order", label: "Track Order" },
-  ];
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    setSearchOpen(false);
+    setSearchQuery("");
+    router.push(q ? `/shop?search=${encodeURIComponent(q)}` : "/shop");
+  };
+
+  const isActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    return pathname?.startsWith(href);
+  };
 
   return (
     <>
       <header
-        className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
+        className={`sticky top-0 inset-x-0 z-50 transition-all duration-300 ${
           scrolled || mobileMenuOpen
-            ? "h-[78px] bg-[#070910]/88 backdrop-blur-xl border-b border-white/10 shadow-lg shadow-black/30"
-            : "h-22 sm:h-[98px] bg-transparent border-b border-transparent"
+            ? "bg-[#05070D]/95 backdrop-blur-xl border-b border-[#0095FF]/20 shadow-[0_10px_40px_rgba(0,0,0,0.65)]"
+            : "bg-[#070910]/85 backdrop-blur-md border-b border-white/[0.08]"
         }`}
       >
-        <div className="mx-auto w-[min(1360px,92vw)] h-full flex items-center justify-between gap-4">
-          {/* Left: KRYZOR Logo */}
+        <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-6">
+          {/* Original KRYZOR Logo */}
           <BrandLogo variant="nav" scrolled={scrolled} />
 
-          {/* Center: Clean Borderless Desktop Nav Links with Glowing Active Indicator */}
-          <nav className="hidden lg:flex items-center gap-7">
-            {navLinks.map((link) => {
-              const active =
-                link.href === "/"
-                  ? pathname === "/"
-                  : !link.href.includes("#") &&
-                    !link.href.includes("?") &&
-                    pathname === link.href;
+          {/* Desktop Navigation */}
+          <nav aria-label="Main Navigation" className="hidden lg:flex items-center gap-8">
+            <Link
+              href="/"
+              className={`relative font-subheading text-[11px] tracking-[0.22em] uppercase transition-colors py-2 ${
+                isActive("/")
+                  ? "text-[#F5F5F5] font-semibold after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:bg-[#0095FF]"
+                  : "text-[#BFC3C9] hover:text-[#F5F5F5]"
+              }`}
+            >
+              HOME
+            </Link>
 
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`relative py-2 text-sm whitespace-nowrap transition-colors duration-150 ${
-                    active
-                      ? "text-white font-semibold"
-                      : "text-zinc-300 font-medium hover:text-white"
+            {/* SHOP with Dropdown */}
+            <div
+              className="relative"
+              onMouseEnter={() => setShopDropdownOpen(true)}
+              onMouseLeave={() => setShopDropdownOpen(false)}
+            >
+              <Link
+                href="/shop"
+                className={`relative inline-flex items-center gap-1.5 font-subheading text-[11px] tracking-[0.22em] uppercase transition-colors py-2 ${
+                  isActive("/shop") || isActive("/products")
+                    ? "text-[#F5F5F5] font-semibold after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:bg-[#0095FF]"
+                    : "text-[#BFC3C9] hover:text-[#F5F5F5]"
+                }`}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-[#0095FF] shadow-[0_0_8px_#0095FF]" />
+                <span>SHOP</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                    shopDropdownOpen ? "rotate-180" : ""
                   }`}
-                >
-                  {link.label}
-                  {active && (
-                    <span className="absolute left-0 right-0 -bottom-0.5 h-[2.5px] rounded-full bg-gradient-to-r from-red-500 via-rose-400 to-[#0095ff] shadow-[0_0_10px_rgba(239,68,68,0.75)]" />
-                  )}
-                </Link>
-              );
-            })}
+                />
+              </Link>
+
+              {shopDropdownOpen && (
+                <div className="absolute left-0 top-full pt-2 w-60 z-50">
+                  <div className="bg-[#0B0F19] border border-[#0095FF]/30 py-2 shadow-2xl shadow-black/80">
+                    {SHOP_DROPDOWN_LINKS.map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setShopDropdownOpen(false)}
+                        className="block px-5 py-2.5 text-xs font-subheading tracking-[0.12em] uppercase text-[#BFC3C9] hover:text-[#F5F5F5] hover:bg-[#0095FF]/15 transition-colors"
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <Link
+              href="/chapters"
+              className={`relative font-subheading text-[11px] tracking-[0.22em] uppercase transition-colors py-2 ${
+                isActive("/chapters")
+                  ? "text-[#F5F5F5] font-semibold after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:bg-[#0095FF]"
+                  : "text-[#BFC3C9] hover:text-[#F5F5F5]"
+              }`}
+            >
+              THE CHAPTERS
+            </Link>
+
+            <Link
+              href="/our-story"
+              className={`relative font-subheading text-[11px] tracking-[0.22em] uppercase transition-colors py-2 ${
+                isActive("/our-story")
+                  ? "text-[#F5F5F5] font-semibold after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:bg-[#0095FF]"
+                  : "text-[#BFC3C9] hover:text-[#F5F5F5]"
+              }`}
+            >
+              OUR STORY
+            </Link>
+
+            <Link
+              href="/lookbook"
+              className={`relative font-subheading text-[11px] tracking-[0.22em] uppercase transition-colors py-2 ${
+                isActive("/lookbook")
+                  ? "text-[#F5F5F5] font-semibold after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:bg-[#0095FF]"
+                  : "text-[#BFC3C9] hover:text-[#F5F5F5]"
+              }`}
+            >
+              LOOKBOOK
+            </Link>
+
+            <Link
+              href="/contact"
+              className={`relative font-subheading text-[11px] tracking-[0.22em] uppercase transition-colors py-2 ${
+                isActive("/contact")
+                  ? "text-[#F5F5F5] font-semibold after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:bg-[#0095FF]"
+                  : "text-[#BFC3C9] hover:text-[#F5F5F5]"
+              }`}
+            >
+              CONTACT
+            </Link>
           </nav>
 
-          {/* Right: Compact Minimal Pill Controls */}
-          <div className="flex items-center gap-2.5">
+          {/* Utility Icons */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
             <Link
-              href="/admin"
-              title="Admin Panel"
-              aria-label="Admin Panel"
-              className="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-full border bg-white/[0.04] border-white/15 text-zinc-300 hover:border-[#0095ff]/70 hover:text-white transition-all"
+              href="/track-order"
+              className="hidden xl:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/35 text-emerald-400 hover:bg-emerald-500/20 font-code text-[10px] uppercase tracking-[0.18em] transition-colors mr-1"
             >
-              <ShieldCheck className="w-4 h-4 text-[#0095ff]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span>TRACK ORDER</span>
             </Link>
 
             <button
               type="button"
-              onClick={() => setIsOpen(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-semibold transition-all bg-white/[0.05] border-white/15 text-zinc-100 hover:border-red-500/80 hover:bg-white/[0.09] cursor-pointer"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search Products"
+              className="p-2.5 text-[#BFC3C9] hover:text-[#0095FF] transition-colors cursor-pointer"
             >
-              <ShoppingBag className="w-4 h-4 text-red-500" />
-              <span className="hidden sm:inline">Bag</span>
-              <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 text-[10px] font-mono font-bold bg-red-600 text-white rounded-full">
-                {totalItems}
-              </span>
+              <Search className="w-[18px] h-[18px]" />
+            </button>
+
+            <Link
+              href="/account"
+              aria-label="Customer Account"
+              className="p-2.5 text-[#BFC3C9] hover:text-[#F5F5F5] transition-colors"
+            >
+              <User className="w-[18px] h-[18px]" />
+            </Link>
+
+            <Link
+              href="/wishlist"
+              aria-label="Wishlist"
+              className="relative p-2.5 text-[#BFC3C9] hover:text-rose-400 transition-colors"
+            >
+              <Heart className="w-[18px] h-[18px]" />
+              {wishlistCount > 0 && (
+                <span className="absolute top-1 right-1 min-w-4 h-4 px-1 bg-rose-600 text-white font-code text-[9px] font-bold flex items-center justify-center rounded-full">
+                  {wishlistCount}
+                </span>
+              )}
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setCartOpen(true)}
+              aria-label="Shopping Bag"
+              className={`inline-flex items-center gap-2 px-3.5 py-2 border transition-all cursor-pointer ${
+                cartCount > 0
+                  ? "bg-[#0095FF]/15 border-[#0095FF]/60 text-[#F5F5F5] hover:bg-[#0095FF]/25"
+                  : "border-[#363636] hover:border-[#0095FF] text-[#F5F5F5]"
+              }`}
+            >
+              <ShoppingBag className="w-4 h-4 text-[#0095FF]" />
+              <span className="font-code text-[11px] font-semibold tracking-wider">{cartCount}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="lg:hidden p-2 rounded-xl border bg-white/[0.05] border-white/15 text-white hover:border-white/35 transition-colors cursor-pointer"
-              aria-label="Toggle Menu"
+              aria-label="Toggle Navigation Menu"
+              className="lg:hidden p-2 text-[#F5F5F5] border border-[#363636] hover:border-[#F5F5F5] transition-colors cursor-pointer"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile Drawer */}
+        {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden bg-[#070910]/95 backdrop-blur-2xl border-b border-white/10 px-6 py-5 space-y-2 shadow-2xl">
-            {navLinks.map((link) => {
-              const active = pathname === link.href;
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`block py-2.5 text-sm font-medium transition-colors ${
-                    active ? "text-white font-semibold" : "text-zinc-300 hover:text-white"
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
-            <div className="pt-2 border-t border-white/10">
-              <Link
-                href="/admin"
-                onClick={() => setMobileMenuOpen(false)}
-                className="inline-flex items-center gap-2 py-2 text-xs font-mono tracking-[0.18em] uppercase text-[#0095ff]"
+          <div className="lg:hidden bg-[#0D0D0D] border-t border-[#363636] px-6 py-6 space-y-1">
+            <Link
+              href="/"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-3 font-subheading text-xs tracking-[0.22em] uppercase text-[#F5F5F5] border-b border-white/[0.06]"
+            >
+              HOME
+            </Link>
+
+            <div className="border-b border-white/[0.06]">
+              <button
+                type="button"
+                onClick={() => setMobileShopOpen((p) => !p)}
+                className="w-full py-3 flex items-center justify-between font-subheading text-xs tracking-[0.22em] uppercase text-[#F5F5F5] cursor-pointer"
               >
-                <ShieldCheck className="w-4 h-4" />
-                <span>Admin Panel</span>
+                <span>SHOP</span>
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform ${mobileShopOpen ? "rotate-180" : ""}`}
+                />
+              </button>
+              {mobileShopOpen && (
+                <div className="pb-3 pl-4 space-y-2">
+                  {SHOP_DROPDOWN_LINKS.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="block py-1.5 text-xs text-[#BFC3C9] hover:text-[#F5F5F5]"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <Link
+              href="/chapters"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-3 font-subheading text-xs tracking-[0.22em] uppercase text-[#F5F5F5] border-b border-white/[0.06]"
+            >
+              THE CHAPTERS
+            </Link>
+            <Link
+              href="/our-story"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-3 font-subheading text-xs tracking-[0.22em] uppercase text-[#F5F5F5] border-b border-white/[0.06]"
+            >
+              OUR STORY
+            </Link>
+            <Link
+              href="/lookbook"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-3 font-subheading text-xs tracking-[0.22em] uppercase text-[#F5F5F5] border-b border-white/[0.06]"
+            >
+              LOOKBOOK
+            </Link>
+            <Link
+              href="/contact"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-3 font-subheading text-xs tracking-[0.22em] uppercase text-[#F5F5F5] border-b border-white/[0.06]"
+            >
+              CONTACT
+            </Link>
+            <div className="pt-4 flex items-center gap-6 text-xs font-code uppercase tracking-wider text-[#BFC3C9]">
+              <Link href="/account" onClick={() => setMobileMenuOpen(false)}>
+                Account
+              </Link>
+              <Link href="/wishlist" onClick={() => setMobileMenuOpen(false)}>
+                Wishlist ({wishlistCount})
+              </Link>
+              <Link href="/track-order" onClick={() => setMobileMenuOpen(false)}>
+                Track Order
               </Link>
             </div>
           </div>
         )}
       </header>
 
-      {/* Top clearance spacer on non-home pages so fixed navbar never overlaps content */}
-      {!isHome && <div className="h-22 sm:h-[98px]" />}
+      {/* Search Overlay */}
+      {searchOpen && (
+        <div className="fixed inset-0 z-[60] bg-[#0D0D0D]/95 backdrop-blur-xl flex items-start justify-center pt-28 px-4">
+          <div className="w-full max-w-2xl">
+            <div className="flex items-center justify-between mb-6">
+              <span className="font-code text-xs uppercase tracking-[0.25em] text-[#BFC3C9]">
+                SEARCH KRYZOR CATALOG
+              </span>
+              <button
+                type="button"
+                onClick={() => setSearchOpen(false)}
+                aria-label="Close Search"
+                className="p-2 text-[#BFC3C9] hover:text-[#F5F5F5] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleSearchSubmit} className="flex gap-3">
+              <input
+                type="text"
+                autoFocus
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search by piece name, chapter, or code (e.g. OR-01, Oversized)..."
+                className="flex-1 bg-[#121215] border border-[#363636] px-5 py-4 text-sm text-[#F5F5F5] placeholder:text-[#BFC3C9]/50 focus:outline-none focus:border-[#F5F5F5]"
+              />
+              <button
+                type="submit"
+                className="px-7 py-4 bg-[#F5F5F5] text-[#0D0D0D] font-subheading text-xs font-semibold uppercase tracking-[0.2em] hover:bg-[#BFC3C9] transition-colors cursor-pointer"
+              >
+                SEARCH
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   );
 }

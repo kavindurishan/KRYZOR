@@ -1,46 +1,101 @@
 @import "tailwindcss";
 
 :root {
-  --background: #050507;
-  --foreground: #f4f4f5;
-  --accent: #0095ff;
-  --crimson: #e11d48;
-  --font-bebas: "Bebas Neue", Impact, sans-serif;
-  --font-space: "Space Grotesk", system-ui, sans-serif;
-  --font-jetbrains: "JetBrains Mono", monospace;
+  --obsidian: #0d0d0d;
+  --pure-white: #f5f5f5;
+  --midnight-navy: #14243d;
+  --charcoal: #363636;
+  --metallic-silver: #bfc3c9;
+  --brand-blue: #0095ff;
+  --surface: #121215;
+  --surface-elevated: #17171b;
+}
+
+@theme inline {
+  --color-obsidian: #0d0d0d;
+  --color-pure-white: #f5f5f5;
+  --color-midnight-navy: #14243d;
+  --color-charcoal: #363636;
+  --color-metallic-silver: #bfc3c9;
+  --color-brand-blue: #0095ff;
+  --font-heading: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-subheading: var(--font-montserrat), system-ui, sans-serif;
+  --font-body: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
 }
 
 html {
   scroll-behavior: smooth;
-  background-color: #050507;
-  color: #f4f4f5;
+  background-color: var(--obsidian);
+  color: var(--pure-white);
 }
 
 body {
-  background-color: #050507;
-  color: #f4f4f5;
-  font-family: var(--font-space);
+  background-color: var(--obsidian);
+  color: var(--pure-white);
+  font-family: var(--font-inter), system-ui, sans-serif;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+.font-display {
+  font-family: var(--font-space-grotesk), system-ui, sans-serif;
+}
+
+.font-subheading {
+  font-family: var(--font-montserrat), system-ui, sans-serif;
+}
+
+.font-code {
+  font-family: var(--font-ibm-plex-mono), ui-monospace, monospace;
 }
 
 ::selection {
-  background-color: #e11d48;
-  color: #ffffff;
+  background-color: #14243d;
+  color: #f5f5f5;
 }
 
-.bg-grid-pattern {
+.bg-editorial-grid {
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 64px 64px;
+    linear-gradient(to right, rgba(191, 195, 201, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(191, 195, 201, 0.04) 1px, transparent 1px);
+  background-size: 72px 72px;
 }
 
-.bg-noise {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 0);
-  background-size: 24px 24px;
+@keyframes kryzor-bubble-rise {
+  0% {
+    transform: translate3d(0, 110vh, 0) scale(0.85);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--bubble-opacity, 0.55);
+  }
+  85% {
+    opacity: var(--bubble-opacity, 0.55);
+  }
+  100% {
+    transform: translate3d(var(--bubble-drift, 30px), -18vh, 0) scale(1.08);
+    opacity: 0;
+  }
 }
 
-@keyframes marquee {
+@keyframes kryzor-orb-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(32px, -24px, 0) scale(1.08);
+  }
+  66% {
+    transform: translate3d(-24px, 18px, 0) scale(0.95);
+  }
+}
+
+@keyframes kryzor-marquee {
   0% {
     transform: translateX(0%);
   }
@@ -49,14 +104,48 @@ body {
   }
 }
 
+@keyframes kryzor-ken-burns {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.07);
+  }
+}
+
+.animate-bubble-rise {
+  animation-name: kryzor-bubble-rise;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.animate-orb-drift {
+  animation: kryzor-orb-drift 18s ease-in-out infinite;
+  will-change: transform;
+}
+
 .animate-marquee {
   display: flex;
   width: max-content;
-  animation: marquee 30s linear infinite;
+  animation: kryzor-marquee 34s linear infinite;
 }
 
 .animate-marquee:hover {
   animation-play-state: paused;
+}
+
+.animate-ken-burns {
+  animation: kryzor-ken-burns 22s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-bubble-rise,
+  .animate-orb-drift,
+  .animate-marquee,
+  .animate-ken-burns {
+    animation: none !important;
+  }
 }
 
 ::-webkit-scrollbar {
@@ -64,12 +153,12 @@ body {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #050507;
+  background: #0d0d0d;
 }
 ::-webkit-scrollbar-thumb {
-  background: #27272a;
+  background: #363636;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #0095ff;
+  background: #bfc3c9;
 }
