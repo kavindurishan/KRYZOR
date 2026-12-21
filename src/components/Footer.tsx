@@ -47,13 +47,14 @@ export function Footer() {
 
   useEffect(() => {
     if (pathname?.startsWith("/admin")) return;
+    if (settings) return;
     fetch("/api/settings")
       .then((res) => res.json())
       .then((data) => {
         if (data.settings) setSettings(data.settings);
       })
       .catch(() => {});
-  }, [pathname]);
+  }, [pathname, settings]);
 
   if (pathname?.startsWith("/admin")) return null;
 

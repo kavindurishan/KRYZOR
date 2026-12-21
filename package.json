@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:sync": "node scripts/auto-git-sync.mjs --with-dev",
+    "git:watch": "node scripts/auto-git-sync.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"

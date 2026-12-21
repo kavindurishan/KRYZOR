@@ -25,6 +25,32 @@ const DB_NAME = "kryzor";
 declare global {
   var __kryzorMongoClientPromise: Promise<MongoClient> | undefined;
   var __kryzorSeedPromiseV6: Promise<void> | undefined;
+  var __kryzorReadCache:
+    | {
+        chapters?: { data: Chapter[]; exp: number };
+        publicProducts?: { data: PublicProduct[]; exp: number };
+        lookbook?: { data: LookbookItem[]; exp: number };
+        settings?: { data: StoreSettings; exp: number };
+      }
+    | undefined;
+}
+
+const READ_CACHE_TTL_MS = 30_000;
+
+function getReadCache() {
+  if (!global.__kryzorReadCache) {
+    global.__kryzorReadCache = {};
+  }
+  return global.__kryzorReadCache;
+}
+
+function invalidateCache(
+  ...keys: Array<"chapters" | "publicProducts" | "lookbook" | "settings">
+) {
+  const cache = getReadCache();
+  for (const k of keys) {
+    delete cache[k];
+  }
 }
 
 function getClientPromise(): Promise<MongoClient> {
@@ -308,28 +334,27 @@ async function ensureCollectionsSeeded(db: Db) {
 // ==================== CHAPTERS ====================
 
 export async function getAllChapters(): Promise<Chapter[]> {
+  const cache = getReadCache();
+  if (cache.chapters && cache.chapters.exp > Date.now()) {
+    return cache.chapters.data;
+  }
   const db = await getDb();
   const docs = await db
     .collection<Chapter>("chapters")
     .find({}, { projection: { _id: 0 } })
     .sort({ order: 1 })
     .toArray();
-  if (docs.length === 0) return DEFAULT_CHAPTERS;
-  const unique = new Map<string, Chapter>();
-  for (const doc of docs) {
-    if (!unique.has(doc.slug)) {
-      unique.set(doc.slug, doc);
-    }
-  }
-  return Array.from(unique.values());
+  const result =
+    docs.length === 0
+      ? DEFAULT_CHAPTERS
+      : Array.from(new Map(docs.map((doc) => [doc.slug, doc])).values());
+  cache.chapters = { data: result, exp: Date.now() + READ_CACHE_TTL_MS };
+  return result;
 }
 
 export async function getChapterBySlug(slug: string): Promise<Chapter | null> {
-  const db = await getDb();
-  const doc = await db
-    .collection<Chapter>("chapters")
-    .findOne({ slug }, { projection: { _id: 0 } });
-  return doc ?? null;
+  const chapters = await getAllChapters();
+  return chapters.find((c) => c.slug === slug) ?? null;
 }
 
 export async function updateChapter(
@@ -347,6 +372,7 @@ export async function updateChapter(
       { $set: { ...cleaned, updatedAt: new Date().toISOString() } },
       { returnDocument: "after", projection: { _id: 0 } }
     );
+  invalidateCache("chapters");
   return res ?? null;
 }
 
@@ -412,6 +438,24 @@ export async function getPublicProducts(filters?: {
   chapterSlug?: string;
   search?: string;
 }): Promise<PublicProduct[]> {
+  const hasFilters = Boolean(
+    filters &&
+      (filters.category ||
+        filters.productType ||
+        filters.shade ||
+        filters.chapterSlug ||
+        filters.search)
+  );
+  if (!hasFilters) {
+    const cache = getReadCache();
+    if (cache.publicProducts && cache.publicProducts.exp > Date.now()) {
+      return cache.publicProducts.data;
+    }
+    const products = await getAllProducts({ includeUnpublished: false });
+    const sanitized = products.map(sanitizeProductForPublic);
+    cache.publicProducts = { data: sanitized, exp: Date.now() + READ_CACHE_TTL_MS };
+    return sanitized;
+  }
   const products = await getAllProducts({ ...filters, includeUnpublished: false });
   return products.map(sanitizeProductForPublic);
 }
@@ -420,6 +464,11 @@ export async function getProductBySlug(
   slug: string,
   includeCost = false
 ): Promise<Product | PublicProduct | null> {
+  if (!includeCost) {
+    const allPublic = await getPublicProducts();
+    const cached = allPublic.find((p) => p.slug === slug);
+    if (cached) return cached;
+  }
   const db = await getDb();
   const doc = await db
     .collection<Product>("products")
@@ -449,6 +498,7 @@ export async function createProduct(
   });
 
   await db.collection<Product>("products").insertOne({ ...product });
+  invalidateCache("publicProducts");
   return product;
 }
 
@@ -467,18 +517,24 @@ export async function updateProduct(
       { $set: { ...cleaned, updatedAt: new Date().toISOString() } },
       { returnDocument: "after", projection: { _id: 0 } }
     );
+  invalidateCache("publicProducts");
   return res ? normalizeProduct(res) : null;
 }
 
 export async function deleteProduct(id: string): Promise<boolean> {
   const db = await getDb();
   const res = await db.collection<Product>("products").deleteOne({ id });
+  invalidateCache("publicProducts");
   return res.deletedCount > 0;
 }
 
 // ==================== STORE SETTINGS ====================
 
 export async function getStoreSettings(): Promise<StoreSettings> {
+  const cache = getReadCache();
+  if (cache.settings && cache.settings.exp > Date.now()) {
+    return cache.settings.data;
+  }
   const db = await getDb();
   const doc = await db
     .collection<StoreSettings>("store_settings")
@@ -487,7 +543,9 @@ export async function getStoreSettings(): Promise<StoreSettings> {
   if (!doc) {
     throw new Error("Store settings not initialized");
   }
-  return normalizeSettings(doc);
+  const normalized = normalizeSettings(doc);
+  cache.settings = { data: normalized, exp: Date.now() + READ_CACHE_TTL_MS };
+  return normalized;
 }
 
 export async function updateStoreSettings(
@@ -504,6 +562,7 @@ export async function updateStoreSettings(
     .collection<StoreSettings>("store_settings")
     .updateOne({ id: "default" }, { $set: updated }, { upsert: true });
 
+  invalidateCache("settings");
   return updated;
 }
 
@@ -811,6 +870,7 @@ export async function createOrder(input: {
   };
 
   await db.collection<Order>("orders").insertOne({ ...order });
+  invalidateCache("publicProducts");
   return order;
 }
 
@@ -965,6 +1025,10 @@ export async function getAllNewsletterSubscribers(): Promise<NewsletterSubscribe
 // ==================== LOOKBOOK ====================
 
 export async function getAllLookbookItems(): Promise<LookbookItem[]> {
+  const cache = getReadCache();
+  if (cache.lookbook && cache.lookbook.exp > Date.now()) {
+    return cache.lookbook.data;
+  }
   const db = await getDb();
   const docs = await db
     .collection<LookbookItem>("lookbook_items")
@@ -977,7 +1041,9 @@ export async function getAllLookbookItems(): Promise<LookbookItem[]> {
       unique.set(doc.id, doc);
     }
   }
-  return Array.from(unique.values());
+  const result = Array.from(unique.values());
+  cache.lookbook = { data: result, exp: Date.now() + READ_CACHE_TTL_MS };
+  return result;
 }
 
 export async function createLookbookItem(
@@ -990,12 +1056,14 @@ export async function createLookbookItem(
     createdAt: new Date().toISOString(),
   };
   await db.collection<LookbookItem>("lookbook_items").insertOne({ ...doc });
+  invalidateCache("lookbook");
   return doc;
 }
 
 export async function deleteLookbookItem(id: string): Promise<boolean> {
   const db = await getDb();
   const res = await db.collection<LookbookItem>("lookbook_items").deleteOne({ id });
+  invalidateCache("lookbook");
   return res.deletedCount > 0;
 }
 

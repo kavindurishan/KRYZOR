@@ -79,6 +79,7 @@ export function Navbar() {
           <nav aria-label="Main Navigation" className="hidden lg:flex items-center gap-8">
             <Link
               href="/"
+              prefetch={true}
               className={`relative font-subheading text-[11px] tracking-[0.22em] uppercase transition-colors py-2 ${
                 isActive("/")
                   ? "text-[#F5F5F5] font-semibold after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:bg-[#0095FF]"
@@ -96,6 +97,7 @@ export function Navbar() {
             >
               <Link
                 href="/shop"
+                prefetch={true}
                 className={`relative inline-flex items-center gap-1.5 font-subheading text-[11px] tracking-[0.22em] uppercase transition-colors py-2 ${
                   isActive("/shop") || isActive("/products")
                     ? "text-[#F5F5F5] font-semibold after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:bg-[#0095FF]"
@@ -118,6 +120,7 @@ export function Navbar() {
                       <Link
                         key={item.href}
                         href={item.href}
+                        prefetch={true}
                         onClick={() => setShopDropdownOpen(false)}
                         className="block px-5 py-2.5 text-xs font-subheading tracking-[0.12em] uppercase text-[#BFC3C9] hover:text-[#F5F5F5] hover:bg-[#0095FF]/15 transition-colors"
                       >
@@ -131,6 +134,7 @@ export function Navbar() {
 
             <Link
               href="/chapters"
+              prefetch={true}
               className={`relative font-subheading text-[11px] tracking-[0.22em] uppercase transition-colors py-2 ${
                 isActive("/chapters")
                   ? "text-[#F5F5F5] font-semibold after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:bg-[#0095FF]"
@@ -142,6 +146,7 @@ export function Navbar() {
 
             <Link
               href="/our-story"
+              prefetch={true}
               className={`relative font-subheading text-[11px] tracking-[0.22em] uppercase transition-colors py-2 ${
                 isActive("/our-story")
                   ? "text-[#F5F5F5] font-semibold after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:bg-[#0095FF]"
@@ -153,6 +158,7 @@ export function Navbar() {
 
             <Link
               href="/lookbook"
+              prefetch={true}
               className={`relative font-subheading text-[11px] tracking-[0.22em] uppercase transition-colors py-2 ${
                 isActive("/lookbook")
                   ? "text-[#F5F5F5] font-semibold after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:bg-[#0095FF]"
@@ -164,6 +170,7 @@ export function Navbar() {
 
             <Link
               href="/contact"
+              prefetch={true}
               className={`relative font-subheading text-[11px] tracking-[0.22em] uppercase transition-colors py-2 ${
                 isActive("/contact")
                   ? "text-[#F5F5F5] font-semibold after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:bg-[#0095FF]"

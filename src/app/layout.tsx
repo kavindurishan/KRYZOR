@@ -1,3 +1,4 @@
+import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { Space_Grotesk, Montserrat, Inter, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
@@ -7,6 +8,7 @@ import { Navbar } from "@/components/Navbar";
 import { CartDrawer } from "@/components/CartDrawer";
 import { Footer } from "@/components/Footer";
 import { IntroSplash } from "@/components/IntroSplash";
+import { NavigationProgress } from "@/components/NavigationProgress";
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
@@ -71,6 +73,9 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-[#0D0D0D] text-[#F5F5F5]">
         <WishlistProvider>
           <CartProvider>
+            <Suspense fallback={null}>
+              <NavigationProgress />
+            </Suspense>
             <IntroSplash />
             <Navbar />
             <CartDrawer />
