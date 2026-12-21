@@ -4,14 +4,13 @@ import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 
-const STORAGE_KEY = "kryzor_intro_seen_v3";
-
 export function IntroSplash() {
   const pathname = usePathname();
   const [visible, setVisible] = useState(false);
 
   const isAdmin = pathname?.startsWith("/admin");
 
+  // Play once on every full page load / refresh (not on client-side route navigation)
   useEffect(() => {
     if (isAdmin) return;
 
@@ -20,16 +19,14 @@ export function IntroSplash() {
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced) return;
 
-    if (!sessionStorage.getItem(STORAGE_KEY)) {
-      setVisible(true);
-    }
-  }, [isAdmin]);
+    setVisible(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!visible) return;
 
     const timer = setTimeout(() => {
-      sessionStorage.setItem(STORAGE_KEY, "1");
       setVisible(false);
     }, 1750);
 
@@ -37,7 +34,6 @@ export function IntroSplash() {
   }, [visible]);
 
   const handleDismiss = () => {
-    sessionStorage.setItem(STORAGE_KEY, "1");
     setVisible(false);
   };
 
