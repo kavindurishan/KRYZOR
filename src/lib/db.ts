@@ -61,8 +61,8 @@ function getClientPromise(): Promise<MongoClient> {
 
   if (!global.__kryzorMongoClientPromise) {
     const client = new MongoClient(uri, {
-      serverSelectionTimeoutMS: 8000,
-      connectTimeoutMS: 8000,
+      serverSelectionTimeoutMS: 5000,
+      connectTimeoutMS: 5000,
       family: 4,
     });
     global.__kryzorMongoClientPromise = client.connect().catch((err) => {
@@ -75,13 +75,7 @@ function getClientPromise(): Promise<MongoClient> {
 }
 
 async function getDb(): Promise<Db> {
-  let client: MongoClient;
-  try {
-    client = await getClientPromise();
-  } catch {
-    global.__kryzorMongoClientPromise = undefined;
-    client = await getClientPromise();
-  }
+  const client = await getClientPromise();
   const db = client.db(DB_NAME);
 
   if (!global.__kryzorSeedPromiseV6) {
@@ -331,6 +325,70 @@ async function ensureCollectionsSeeded(db: Db) {
   await lookbookCol.createIndex({ id: 1 }, { unique: true }).catch(() => {});
 }
 
+function getDefaultStoreSettings(): StoreSettings {
+  const dropDate = new Date(Date.now() + 9 * 24 * 60 * 60 * 1000).toISOString();
+  return normalizeSettings({
+    id: "default",
+    bankName: "Configure in Admin Settings",
+    accountName: "KRYZOR",
+    accountNumber: "Configure in Admin Settings",
+    branchName: "Configure in Admin Settings",
+    whatsappNumber: "",
+    shippingFee: 0,
+    freeShippingOver: 0,
+    dropTitle: "DROP 001 — THE ORIGIN",
+    dropEndDate: dropDate,
+    contactEmail: "krmgroup.sl@gmail.com",
+    studioLocation: "KRM Group, Nugegoda, Sri Lanka",
+  });
+}
+
+function getDefaultLookbookItems(): LookbookItem[] {
+  const now = new Date().toISOString();
+  return [
+    {
+      id: "lb-01",
+      title: "THE ORIGIN — SILHOUETTE 01",
+      caption: "Oversized heavyweight drape. Minimal front mark, bold back statement.",
+      chapterSlug: "the-origin",
+      imageUrl: "/images/products/oversized-tee-black-back.jpg",
+      featured: true,
+      order: 1,
+      createdAt: now,
+    },
+    {
+      id: "lb-02",
+      title: "THE ORIGIN — FRONT STUDY",
+      caption: "Clean monochrome tailoring built for everyday resilience.",
+      chapterSlug: "the-origin",
+      imageUrl: "/images/products/oversized-tee-black-front.jpg",
+      featured: true,
+      order: 2,
+      createdAt: now,
+    },
+    {
+      id: "lb-03",
+      title: "OBSIDIAN STRUCTURE",
+      caption: "Structured heavyweight fleece silhouette in Obsidian Black.",
+      chapterSlug: "the-origin",
+      imageUrl: "/images/products/hoodie-black-back.jpg",
+      featured: true,
+      order: 3,
+      createdAt: now,
+    },
+    {
+      id: "lb-04",
+      title: "MONOCHROME CONTRAST",
+      caption: "Pure White heavyweight contrast with signature KRYZOR detailing.",
+      chapterSlug: "the-origin",
+      imageUrl: "/images/products/hoodie-white-back.jpg",
+      featured: true,
+      order: 4,
+      createdAt: now,
+    },
+  ];
+}
+
 // ==================== CHAPTERS ====================
 
 export async function getAllChapters(): Promise<Chapter[]> {
@@ -338,18 +396,23 @@ export async function getAllChapters(): Promise<Chapter[]> {
   if (cache.chapters && cache.chapters.exp > Date.now()) {
     return cache.chapters.data;
   }
-  const db = await getDb();
-  const docs = await db
-    .collection<Chapter>("chapters")
-    .find({}, { projection: { _id: 0 } })
-    .sort({ order: 1 })
-    .toArray();
-  const result =
-    docs.length === 0
-      ? DEFAULT_CHAPTERS
-      : Array.from(new Map(docs.map((doc) => [doc.slug, doc])).values());
-  cache.chapters = { data: result, exp: Date.now() + READ_CACHE_TTL_MS };
-  return result;
+  try {
+    const db = await getDb();
+    const docs = await db
+      .collection<Chapter>("chapters")
+      .find({}, { projection: { _id: 0 } })
+      .sort({ order: 1 })
+      .toArray();
+    const result =
+      docs.length === 0
+        ? DEFAULT_CHAPTERS
+        : Array.from(new Map(docs.map((doc) => [doc.slug, doc])).values());
+    cache.chapters = { data: result, exp: Date.now() + READ_CACHE_TTL_MS };
+    return result;
+  } catch (err) {
+    console.error("[KRYZOR DB] getAllChapters fallback:", err);
+    return DEFAULT_CHAPTERS;
+  }
 }
 
 export async function getChapterBySlug(slug: string): Promise<Chapter | null> {
@@ -446,18 +509,23 @@ export async function getPublicProducts(filters?: {
         filters.chapterSlug ||
         filters.search)
   );
-  if (!hasFilters) {
-    const cache = getReadCache();
-    if (cache.publicProducts && cache.publicProducts.exp > Date.now()) {
-      return cache.publicProducts.data;
+  try {
+    if (!hasFilters) {
+      const cache = getReadCache();
+      if (cache.publicProducts && cache.publicProducts.exp > Date.now()) {
+        return cache.publicProducts.data;
+      }
+      const products = await getAllProducts({ includeUnpublished: false });
+      const sanitized = products.map(sanitizeProductForPublic);
+      cache.publicProducts = { data: sanitized, exp: Date.now() + READ_CACHE_TTL_MS };
+      return sanitized;
     }
-    const products = await getAllProducts({ includeUnpublished: false });
-    const sanitized = products.map(sanitizeProductForPublic);
-    cache.publicProducts = { data: sanitized, exp: Date.now() + READ_CACHE_TTL_MS };
-    return sanitized;
+    const products = await getAllProducts({ ...filters, includeUnpublished: false });
+    return products.map(sanitizeProductForPublic);
+  } catch (err) {
+    console.error("[KRYZOR DB] getPublicProducts fallback:", err);
+    return [];
   }
-  const products = await getAllProducts({ ...filters, includeUnpublished: false });
-  return products.map(sanitizeProductForPublic);
 }
 
 export async function getProductBySlug(
@@ -535,17 +603,19 @@ export async function getStoreSettings(): Promise<StoreSettings> {
   if (cache.settings && cache.settings.exp > Date.now()) {
     return cache.settings.data;
   }
-  const db = await getDb();
-  const doc = await db
-    .collection<StoreSettings>("store_settings")
-    .findOne({ id: "default" }, { projection: { _id: 0 } });
+  try {
+    const db = await getDb();
+    const doc = await db
+      .collection<StoreSettings>("store_settings")
+      .findOne({ id: "default" }, { projection: { _id: 0 } });
 
-  if (!doc) {
-    throw new Error("Store settings not initialized");
+    const normalized = doc ? normalizeSettings(doc) : getDefaultStoreSettings();
+    cache.settings = { data: normalized, exp: Date.now() + READ_CACHE_TTL_MS };
+    return normalized;
+  } catch (err) {
+    console.error("[KRYZOR DB] getStoreSettings fallback:", err);
+    return getDefaultStoreSettings();
   }
-  const normalized = normalizeSettings(doc);
-  cache.settings = { data: normalized, exp: Date.now() + READ_CACHE_TTL_MS };
-  return normalized;
 }
 
 export async function updateStoreSettings(
@@ -1029,21 +1099,26 @@ export async function getAllLookbookItems(): Promise<LookbookItem[]> {
   if (cache.lookbook && cache.lookbook.exp > Date.now()) {
     return cache.lookbook.data;
   }
-  const db = await getDb();
-  const docs = await db
-    .collection<LookbookItem>("lookbook_items")
-    .find({}, { projection: { _id: 0 } })
-    .sort({ order: 1, createdAt: -1 })
-    .toArray();
-  const unique = new Map<string, LookbookItem>();
-  for (const doc of docs) {
-    if (!unique.has(doc.id)) {
-      unique.set(doc.id, doc);
+  try {
+    const db = await getDb();
+    const docs = await db
+      .collection<LookbookItem>("lookbook_items")
+      .find({}, { projection: { _id: 0 } })
+      .sort({ order: 1, createdAt: -1 })
+      .toArray();
+    const unique = new Map<string, LookbookItem>();
+    for (const doc of docs) {
+      if (!unique.has(doc.id)) {
+        unique.set(doc.id, doc);
+      }
     }
+    const result = unique.size > 0 ? Array.from(unique.values()) : getDefaultLookbookItems();
+    cache.lookbook = { data: result, exp: Date.now() + READ_CACHE_TTL_MS };
+    return result;
+  } catch (err) {
+    console.error("[KRYZOR DB] getAllLookbookItems fallback:", err);
+    return getDefaultLookbookItems();
   }
-  const result = Array.from(unique.values());
-  cache.lookbook = { data: result, exp: Date.now() + READ_CACHE_TTL_MS };
-  return result;
 }
 
 export async function createLookbookItem(
