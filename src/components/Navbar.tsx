@@ -71,7 +71,7 @@ export function Navbar() {
             : "bg-[#070910]/85 backdrop-blur-md border-b border-white/[0.08]"
         }`}
       >
-        <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-6">
+        <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3 sm:gap-6">
           {/* Original KRYZOR Logo */}
           <BrandLogo variant="nav" scrolled={scrolled} />
 
@@ -195,7 +195,7 @@ export function Navbar() {
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Search Products"
-              className="p-2.5 text-[#BFC3C9] hover:text-[#0095FF] transition-colors cursor-pointer"
+              className="p-2 sm:p-2.5 text-[#BFC3C9] hover:text-[#0095FF] transition-colors cursor-pointer"
             >
               <Search className="w-[18px] h-[18px]" />
             </button>
@@ -203,7 +203,7 @@ export function Navbar() {
             <Link
               href="/account"
               aria-label="Customer Account"
-              className="p-2.5 text-[#BFC3C9] hover:text-[#F5F5F5] transition-colors"
+              className="hidden sm:inline-flex p-2.5 text-[#BFC3C9] hover:text-[#F5F5F5] transition-colors"
             >
               <User className="w-[18px] h-[18px]" />
             </Link>
@@ -211,7 +211,7 @@ export function Navbar() {
             <Link
               href="/wishlist"
               aria-label="Wishlist"
-              className="relative p-2.5 text-[#BFC3C9] hover:text-rose-400 transition-colors"
+              className="hidden sm:inline-flex relative p-2.5 text-[#BFC3C9] hover:text-rose-400 transition-colors"
             >
               <Heart className="w-[18px] h-[18px]" />
               {wishlistCount > 0 && (
@@ -225,7 +225,7 @@ export function Navbar() {
               type="button"
               onClick={() => setCartOpen(true)}
               aria-label="Shopping Bag"
-              className={`inline-flex items-center gap-2 px-3.5 py-2 border transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2 border transition-all cursor-pointer ${
                 cartCount > 0
                   ? "bg-[#0095FF]/15 border-[#0095FF]/60 text-[#F5F5F5] hover:bg-[#0095FF]/25"
                   : "border-[#363636] hover:border-[#0095FF] text-[#F5F5F5]"

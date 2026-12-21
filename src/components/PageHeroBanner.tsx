@@ -31,7 +31,7 @@ export function PageHeroBanner({
   return (
     <section
       className={`relative overflow-hidden border-b border-[#363636]/70 ${
-        compact ? "py-16 sm:py-20" : "py-24 sm:py-32"
+        compact ? "py-12 sm:py-20" : "py-16 sm:py-28 lg:py-32"
       } px-4 sm:px-6 lg:px-8`}
     >
       {/* Full-bleed editorial background image with slow Ken Burns zoom */}
@@ -68,17 +68,17 @@ export function PageHeroBanner({
           className={`space-y-4 ${isCentered ? "max-w-3xl" : "max-w-3xl"}`}
         >
           <div
-            className={`inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[#0B1220]/85 backdrop-blur-md border border-[#0095FF]/40 ${
+            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0B1220]/85 backdrop-blur-md border border-[#0095FF]/40 ${
               isCentered ? "mx-auto" : ""
             }`}
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-[#0095FF] shadow-[0_0_8px_#0095FF]" />
-            <span className="font-code text-[10px] uppercase tracking-[0.26em] text-[#0095FF]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#0095FF] shadow-[0_0_8px_#0095FF] shrink-0" />
+            <span className="font-code text-[9px] sm:text-[10px] uppercase tracking-[0.16em] sm:tracking-[0.26em] text-[#0095FF]">
               {eyebrow}
             </span>
           </div>
 
-          <h1 className="font-display text-4xl sm:text-6xl lg:text-7xl font-bold uppercase tracking-[0.02em] leading-[1.02] text-[#F5F5F5]">
+          <h1 className="font-display text-3xl sm:text-6xl lg:text-7xl font-bold uppercase tracking-[0.02em] leading-[1.04] text-[#F5F5F5]">
             {title}
           </h1>
 

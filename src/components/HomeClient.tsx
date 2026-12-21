@@ -182,16 +182,16 @@ export function HomeClient({ products, chapters, lookbook, settings }: HomeClien
       {/* SECTION 1: VIBRANT ANNOUNCEMENT BAR */}
       {settings.announcementEnabled && settings.announcementText && (
         <div className="bg-gradient-to-r from-[#0066B3] via-[#0095FF] to-[#0066B3] border-b border-white/15">
-          <div className="max-w-[1380px] mx-auto px-4 py-2.5 text-center">
+          <div className="max-w-[1380px] mx-auto px-3 sm:px-4 py-2 sm:py-2.5 text-center">
             {settings.announcementLink ? (
               <Link
                 href={settings.announcementLink}
-                className="font-code text-[11px] font-semibold uppercase tracking-[0.24em] text-white hover:opacity-90 transition-opacity"
+                className="font-code text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] sm:tracking-[0.24em] text-white hover:opacity-90 transition-opacity leading-snug block"
               >
                 {settings.announcementText}
               </Link>
             ) : (
-              <p className="font-code text-[11px] font-semibold uppercase tracking-[0.24em] text-white">
+              <p className="font-code text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] sm:tracking-[0.24em] text-white leading-snug">
                 {settings.announcementText}
               </p>
             )}
@@ -200,7 +200,7 @@ export function HomeClient({ products, chapters, lookbook, settings }: HomeClien
       )}
 
       {/* SECTION 2: HERO BANNER WITH MULTI-TONAL ATMOSPHERIC GLOWS & DROP TELEMETRY */}
-      <section className="relative min-h-[88vh] flex flex-col justify-between overflow-hidden border-b border-[#0095FF]/20 bg-[#05070D]">
+      <section className="relative lg:min-h-[88vh] flex flex-col justify-between overflow-hidden border-b border-[#0095FF]/20 bg-[#05070D]">
         {/* Full-bleed Campaign Photography + Dual-Tone Ambient Blooms */}
         <div className="absolute inset-0">
           <img
@@ -228,42 +228,42 @@ export function HomeClient({ products, chapters, lookbook, settings }: HomeClien
         <HeroAtelierCanvas />
 
         {/* Main Hero Content */}
-        <div className="relative z-10 max-w-[1380px] mx-auto w-full px-4 sm:px-6 lg:px-8 pt-20 pb-14 lg:pt-28 lg:pb-16 flex-1 flex flex-col justify-center">
+        <div className="relative z-10 max-w-[1380px] mx-auto w-full px-4 sm:px-6 lg:px-8 pt-12 pb-10 sm:pt-20 sm:pb-14 lg:pt-28 lg:pb-16 flex-1 flex flex-col justify-center">
           <motion.div
             initial="hidden"
             animate="visible"
             variants={fadeUp}
-            className="max-w-3xl space-y-7"
+            className="max-w-3xl space-y-6 sm:space-y-7"
           >
             <div className="space-y-3">
-              <div className="inline-flex items-center gap-2.5 text-[#0095FF]">
-                <Sparkles className="w-4 h-4 shrink-0" />
-                <span className="font-subheading text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.32em]">
+              <div className="inline-flex items-center gap-2 text-[#0095FF]">
+                <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                <span className="font-subheading text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.16em] sm:tracking-[0.32em]">
                   CHAPTER-DRIVEN STREETWEAR // LIMITED EDITION
                 </span>
               </div>
 
-              <h1 className="font-display font-bold uppercase tracking-[-0.035em] leading-[0.88]">
-                <span className="block text-5xl sm:text-7xl lg:text-[90px] text-[#F5F5F5] drop-shadow-[0_6px_30px_rgba(0,0,0,0.65)]">
+              <h1 className="font-display font-bold uppercase tracking-[-0.03em] leading-[0.9]">
+                <span className="block text-[42px] sm:text-7xl lg:text-[90px] text-[#F5F5F5] drop-shadow-[0_6px_30px_rgba(0,0,0,0.65)]">
                   BE YOUR OWN
                 </span>
-                <span className="relative inline-block mt-1 text-5xl sm:text-7xl lg:text-[94px] bg-gradient-to-r from-[#FFFFFF] via-[#7DD3FC] to-[#0095FF] bg-clip-text text-transparent drop-shadow-[0_0_32px_rgba(0,149,255,0.28)]">
+                <span className="relative inline-block mt-1 text-[44px] sm:text-7xl lg:text-[94px] bg-gradient-to-r from-[#FFFFFF] via-[#7DD3FC] to-[#0095FF] bg-clip-text text-transparent drop-shadow-[0_0_32px_rgba(0,149,255,0.28)]">
                   STANDARD.
                   <span
                     aria-hidden="true"
-                    className="block mt-2 h-[3px] w-32 sm:w-44 bg-gradient-to-r from-[#0095FF] via-[#C9B382] to-transparent"
+                    className="block mt-2 h-[3px] w-28 sm:w-44 bg-gradient-to-r from-[#0095FF] via-[#C9B382] to-transparent"
                   />
                 </span>
               </h1>
             </div>
 
-            <div className="pl-5 border-l-2 border-[#0095FF]/80 space-y-3 max-w-3xl">
+            <div className="pl-4 sm:pl-5 border-l-2 border-[#0095FF]/80 space-y-2.5 sm:space-y-3 max-w-3xl">
               <p className="text-sm sm:text-base lg:text-[17px] text-[#E2E8F0]/90 font-light tracking-[0.01em] leading-relaxed md:whitespace-nowrap">
                 <span className="text-[#F5F5F5] font-medium">Define yourself.</span> Create your own
                 path. <span className="text-[#F5F5F5] font-medium">Become who you choose to be.</span>
               </p>
 
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-code text-[11px] uppercase tracking-[0.28em]">
+              <div className="flex flex-wrap items-center gap-x-2.5 sm:gap-x-3 gap-y-1 font-code text-[10px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.28em]">
                 <span className="text-[#C9B382]">SEVEN CHAPTERS</span>
                 <span className="text-[#0095FF]/70">//</span>
                 <span className="text-[#BFC3C9]">ONE JOURNEY</span>
@@ -272,24 +272,24 @@ export function HomeClient({ products, chapters, lookbook, settings }: HomeClien
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 pt-3">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 pt-2 sm:pt-3">
               <Link
                 href="/shop"
-                className="group relative overflow-hidden inline-flex items-center gap-4 pl-7 pr-3 py-3 bg-gradient-to-r from-[#0095FF] to-[#0077CC] hover:from-[#1AA3FF] hover:to-[#0088EE] text-white font-subheading text-[11px] font-semibold uppercase tracking-[0.24em] transition-all duration-300 shadow-[0_10px_35px_rgba(0,149,255,0.35)] border border-[#7DD3FC]/40"
+                className="group relative overflow-hidden inline-flex items-center justify-between sm:justify-center gap-4 pl-6 sm:pl-7 pr-3 py-3 bg-gradient-to-r from-[#0095FF] to-[#0077CC] hover:from-[#1AA3FF] hover:to-[#0088EE] text-white font-subheading text-[11px] font-semibold uppercase tracking-[0.2em] sm:tracking-[0.24em] transition-all duration-300 shadow-[0_10px_35px_rgba(0,149,255,0.35)] border border-[#7DD3FC]/40"
               >
                 <span
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/25 to-transparent"
                 />
                 <span className="relative z-10">EXPLORE THE COLLECTION</span>
-                <span className="relative z-10 w-8 h-8 bg-black/25 border border-white/20 flex items-center justify-center group-hover:bg-white group-hover:text-[#05070D] transition-colors">
+                <span className="relative z-10 w-8 h-8 bg-black/25 border border-white/20 flex items-center justify-center group-hover:bg-white group-hover:text-[#05070D] transition-colors shrink-0">
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                 </span>
               </Link>
 
               <Link
                 href="/chapters"
-                className="group relative inline-flex items-center gap-3 px-7 py-4 bg-[#0B1220]/70 backdrop-blur-xl border border-white/15 hover:border-[#C9B382]/80 text-[#F5F5F5] hover:text-[#C9B382] font-subheading text-[11px] font-semibold uppercase tracking-[0.24em] transition-all duration-300"
+                className="group relative inline-flex items-center justify-center gap-3 px-6 sm:px-7 py-3.5 sm:py-4 bg-[#0B1220]/70 backdrop-blur-xl border border-white/15 hover:border-[#C9B382]/80 text-[#F5F5F5] hover:text-[#C9B382] font-subheading text-[11px] font-semibold uppercase tracking-[0.2em] sm:tracking-[0.24em] transition-all duration-300"
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-[#C9B382] group-hover:scale-125 transition-transform" />
                 <span>EXPLORE 7 CHAPTERS</span>
@@ -300,30 +300,30 @@ export function HomeClient({ products, chapters, lookbook, settings }: HomeClien
         </div>
 
         {/* Bottom Drop Telemetry Bar */}
-        <div className="relative z-10 max-w-[1380px] mx-auto w-full px-4 sm:px-6 lg:px-8 pb-8">
-          <div className="bg-[#0B101C]/85 backdrop-blur-xl border border-white/10 p-5 sm:p-6 grid lg:grid-cols-12 gap-6 items-center shadow-2xl shadow-black/60">
+        <div className="relative z-10 max-w-[1380px] mx-auto w-full px-4 sm:px-6 lg:px-8 pb-6 sm:pb-8">
+          <div className="bg-[#0B101C]/85 backdrop-blur-xl border border-white/10 p-4 sm:p-6 grid lg:grid-cols-12 gap-5 sm:gap-6 items-center shadow-2xl shadow-black/60">
             {/* Left: Drop Countdown */}
-            <div className="lg:col-span-6 flex flex-col sm:flex-row sm:items-center gap-4 lg:border-r lg:border-white/10 lg:pr-6">
-              <div className="space-y-1 shrink-0">
-                <span className="font-code text-[10px] uppercase tracking-[0.24em] text-[#0095FF] block">
+            <div className="lg:col-span-6 flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-4 lg:border-r lg:border-white/10 lg:pr-6">
+              <div className="space-y-0.5 sm:space-y-1 shrink-0">
+                <span className="font-code text-[10px] uppercase tracking-[0.2em] sm:tracking-[0.24em] text-[#0095FF] block">
                   {settings.dropTitle || "DROP 001 — THE ORIGIN"}
                 </span>
                 <p className="text-xs text-[#BFC3C9]">Limited chapter window</p>
               </div>
-              <div className="grid grid-cols-4 gap-2 sm:ml-auto">
+              <div className="grid grid-cols-4 gap-2 w-full sm:w-auto sm:ml-auto">
                 {countdownUnits.map((unit) => (
                   <div
                     key={unit.label}
-                    className="px-3 py-2 bg-[#05070D] border border-white/10 text-center min-w-[60px]"
+                    className="px-2 sm:px-3 py-2 bg-[#05070D] border border-white/10 text-center sm:min-w-[60px]"
                   >
                     <span
-                      className={`font-display text-xl sm:text-2xl font-bold tabular-nums block leading-none ${
+                      className={`font-display text-lg sm:text-2xl font-bold tabular-nums block leading-none ${
                         unit.highlight ? "text-[#0095FF]" : "text-[#F5F5F5]"
                       }`}
                     >
                       {unit.value !== null ? String(unit.value).padStart(2, "0") : "--"}
                     </span>
-                    <span className="font-code text-[8px] uppercase tracking-[0.2em] text-[#BFC3C9]/65 mt-1 block">
+                    <span className="font-code text-[8px] uppercase tracking-[0.16em] sm:tracking-[0.2em] text-[#BFC3C9]/65 mt-1 block">
                       {unit.label}
                     </span>
                   </div>
@@ -335,10 +335,10 @@ export function HomeClient({ products, chapters, lookbook, settings }: HomeClien
             <div className="lg:col-span-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-2.5 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-code text-[10px] uppercase tracking-[0.22em] text-rose-400">
+                  <span className="font-code text-[9px] sm:text-[10px] uppercase tracking-[0.16em] sm:tracking-[0.22em] text-rose-400">
                     LIMITED ALLOCATION • NO RESTOCKS
                   </span>
-                  <span className="font-code text-[10px] font-semibold uppercase tracking-wider text-[#F5F5F5]">
+                  <span className="font-code text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-[#F5F5F5] shrink-0">
                     LIMITED BATCH
                   </span>
                 </div>
@@ -348,7 +348,7 @@ export function HomeClient({ products, chapters, lookbook, settings }: HomeClien
                     style={{ width: "78%" }}
                   />
                 </div>
-                <div className="flex flex-wrap items-center gap-3 pt-0.5">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-0.5">
                   {ORIGIN_SWATCHES.map((sw) => (
                     <span
                       key={sw.name}
@@ -366,7 +366,7 @@ export function HomeClient({ products, chapters, lookbook, settings }: HomeClien
 
               <Link
                 href="/chapters/the-origin"
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0095FF]/15 border border-[#0095FF]/45 hover:bg-[#0095FF] text-[#0095FF] hover:text-white font-code text-[10px] font-semibold uppercase tracking-[0.2em] transition-colors shrink-0 self-start sm:self-center"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#0095FF]/15 border border-[#0095FF]/45 hover:bg-[#0095FF] text-[#0095FF] hover:text-white font-code text-[10px] font-semibold uppercase tracking-[0.2em] transition-colors shrink-0 w-full sm:w-auto"
               >
                 <span>CLAIM PIECE</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />

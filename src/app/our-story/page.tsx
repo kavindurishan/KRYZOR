@@ -177,12 +177,12 @@ export default function OurStoryPage() {
                 </div>
 
                 {/* Editorial Quote Tile inside Collage */}
-                <div className="p-6 bg-gradient-to-br from-[#0A1326] to-[#07090F] border border-[#C9B382]/35 space-y-3">
-                  <p className="font-display text-lg sm:text-xl font-semibold leading-snug text-[#F5F5F5]">
+                <div className="p-4 sm:p-6 bg-gradient-to-br from-[#0A1326] to-[#07090F] border border-[#C9B382]/35 space-y-2.5 sm:space-y-3">
+                  <p className="font-display text-sm sm:text-xl font-semibold leading-snug text-[#F5F5F5]">
                     &ldquo;Crafted for those who choose their own path.&rdquo;
                   </p>
-                  <div className="w-12 h-[2px] bg-[#C9B382]" />
-                  <p className="font-code text-[9px] uppercase tracking-[0.24em] text-[#C9B382]">
+                  <div className="w-10 sm:w-12 h-[2px] bg-[#C9B382]" />
+                  <p className="font-code text-[8px] sm:text-[9px] uppercase tracking-[0.18em] sm:tracking-[0.24em] text-[#C9B382]">
                     KRYZOR ATELIER // SRI LANKA
                   </p>
                 </div>

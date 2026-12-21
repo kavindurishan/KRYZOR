@@ -12,10 +12,10 @@ export function BrandLogo({ variant = "nav", scrolled = false }: BrandLogoProps)
   const isFooter = variant === "footer";
 
   const sizeClass = isFooter
-    ? "h-14 sm:h-16 md:h-18"
+    ? "h-11 sm:h-14 md:h-16"
     : scrolled
-      ? "h-10 sm:h-12"
-      : "h-12 sm:h-14";
+      ? "h-8 sm:h-10 md:h-11"
+      : "h-9 sm:h-11 md:h-13";
 
   return (
     <Link

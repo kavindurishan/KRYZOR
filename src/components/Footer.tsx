@@ -74,8 +74,8 @@ export function Footer() {
         style={{ background: "radial-gradient(circle, #0095FF 0%, #14243D 55%, transparent 80%)" }}
       />
 
-      <div className="relative z-10 max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-10">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-14 border-b border-white/[0.08]">
+      <div className="relative z-10 max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-8 sm:pb-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 sm:gap-10 pb-10 sm:pb-14 border-b border-white/[0.08]">
           {/* Col 1: Brand Column */}
           <div className="lg:col-span-3 space-y-5">
             <div className="space-y-3">
@@ -352,7 +352,7 @@ export function Footer() {
               href="https://krm-group.vercel.app/"
               target="_blank"
               rel="noopener noreferrer"
-              className="group inline-flex items-center gap-2 whitespace-nowrap text-[11px] text-[#94A3B8] hover:text-[#CBD5E1] transition-colors"
+              className="group inline-flex flex-wrap sm:flex-nowrap items-center justify-center gap-2 sm:whitespace-nowrap text-[10px] sm:text-[11px] text-[#94A3B8] hover:text-[#CBD5E1] transition-colors text-center"
             >
               <img
                 src="/images/brand/krm-logo.png"
