@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { Search, SlidersHorizontal, X, ChevronDown } from "lucide-react";
 import type { Chapter, PublicProduct } from "@/types";
 import { ProductCard } from "./ProductCard";
 import { PageHeroBanner } from "./PageHeroBanner";
@@ -32,6 +32,15 @@ export function ShopClient({
   const [onlyInStock, setOnlyInStock] = useState(false);
   const [maxPrice, setMaxPrice] = useState<number>(25000);
   const [sortBy, setSortBy] = useState<"featured" | "price-asc" | "price-desc">("featured");
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  // Sync state when navigating between category/filter URLs (e.g. from Navbar or Mobile Drawer)
+  useEffect(() => {
+    setProductType(initialType);
+    setChapterSlug(initialChapter);
+    setSpecialFilter(initialFilter);
+    setSearch(initialSearch);
+  }, [initialType, initialChapter, initialFilter, initialSearch]);
 
   const allSizes = useMemo(() => {
     const set = new Set<string>();
@@ -48,8 +57,17 @@ export function ShopClient({
   const releasedChapters = chapters.filter((c) => c.status === "AVAILABLE");
 
   const filtered = useMemo(() => {
+    const matchesProductType = (p: PublicProduct, type: string) => {
+      if (type === "ALL") return true;
+      if (p.productType === type) return true;
+      if (type === "REGULAR_TSHIRT" && p.category === "T-SHIRTS") return true;
+      if (type === "OVERSIZED_TSHIRT" && p.category === "OVERSIZED") return true;
+      if (type === "HOODIE" && p.category === "HOODIES") return true;
+      return false;
+    };
+
     const list = initialProducts.filter((p) => {
-      if (productType !== "ALL" && p.productType !== productType) return false;
+      if (!matchesProductType(p, productType)) return false;
       if (chapterSlug !== "ALL" && (p.chapterSlug || "the-origin") !== chapterSlug) return false;
       if (specialFilter === "new" && !p.isNew) return false;
       if (specialFilter === "limited" && !p.isLimitedEdition) return false;
@@ -179,25 +197,45 @@ export function ShopClient({
               </button>
             </div>
 
-            <div className="flex items-center gap-2">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-[#BFC3C9]" />
-              <select
-                value={sortBy}
-                onChange={(e) =>
-                  setSortBy(e.target.value as "featured" | "price-asc" | "price-desc")
-                }
-                aria-label="Sort products"
-                className="bg-[#0D0D0D] border border-[#363636] px-3 py-2 font-code text-[11px] uppercase text-[#F5F5F5] focus:outline-none focus:border-[#F5F5F5]"
+            <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen((prev) => !prev)}
+                className="md:hidden inline-flex items-center gap-2 px-3.5 py-2 bg-[#0D0D0D] border border-[#363636] text-[#F5F5F5] font-code text-[11px] uppercase tracking-wider cursor-pointer"
               >
-                <option value="featured">Sort: Featured</option>
-                <option value="price-asc">Price: Low to High</option>
-                <option value="price-desc">Price: High to Low</option>
-              </select>
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#0095FF]" />
+                <span>FILTERS</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${
+                    mobileFiltersOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              <div className="flex items-center gap-2">
+                <SlidersHorizontal className="hidden md:block w-3.5 h-3.5 text-[#BFC3C9]" />
+                <select
+                  value={sortBy}
+                  onChange={(e) =>
+                    setSortBy(e.target.value as "featured" | "price-asc" | "price-desc")
+                  }
+                  aria-label="Sort products"
+                  className="bg-[#0D0D0D] border border-[#363636] px-3 py-2 font-code text-[11px] uppercase text-[#F5F5F5] focus:outline-none focus:border-[#F5F5F5]"
+                >
+                  <option value="featured">Sort: Featured</option>
+                  <option value="price-asc">Price: Low to High</option>
+                  <option value="price-desc">Price: High to Low</option>
+                </select>
+              </div>
             </div>
           </div>
 
           {/* Row 2: Chapter, Size, Color, Availability, Max Price */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-[#363636]/50">
+          <div
+            className={`${
+              mobileFiltersOpen ? "grid" : "hidden md:grid"
+            } grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-[#363636]/50`}
+          >
             <select
               value={chapterSlug}
               onChange={(e) => setChapterSlug(e.target.value)}
