@@ -45,6 +45,11 @@ export const metadata: Metadata = {
   },
   description:
     "Discover KRYZOR, a Sri Lankan lifestyle and streetwear brand inspired by ambition, individuality, and personal growth. Explore the Seven Chapters and wear your journey.",
+  icons: {
+    icon: "/images/brand/icon-k-white.jpg",
+    shortcut: "/images/brand/icon-k-white.jpg",
+    apple: "/images/brand/icon-k-white.jpg",
+  },
   openGraph: {
     title: "KRYZOR — Premium Streetwear & Lifestyle Clothing Sri Lanka",
     description:
