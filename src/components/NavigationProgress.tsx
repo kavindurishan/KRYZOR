@@ -1,17 +1,23 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 
 export function NavigationProgress() {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const [loading, setLoading] = useState(false);
 
   // Route finished changing -> hide bar smoothly
   useEffect(() => {
     setLoading(false);
-  }, [pathname, searchParams]);
+  }, [pathname]);
+
+  // Safety auto-clear in case only a query param changed on the same pathname
+  useEffect(() => {
+    if (!loading) return;
+    const timer = setTimeout(() => setLoading(false), 1800);
+    return () => clearTimeout(timer);
+  }, [loading]);
 
   // Listen for internal link clicks to trigger instant feedback
   useEffect(() => {
@@ -32,10 +38,7 @@ export function NavigationProgress() {
       try {
         const nextUrl = new URL(href, window.location.href);
         if (nextUrl.origin !== window.location.origin) return;
-        if (
-          nextUrl.pathname === window.location.pathname &&
-          nextUrl.search === window.location.search
-        ) {
+        if (nextUrl.pathname === window.location.pathname) {
           return;
         }
         setLoading(true);

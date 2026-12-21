@@ -1,4 +1,3 @@
-import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { Space_Grotesk, Montserrat, Inter, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
@@ -78,9 +77,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-[#0D0D0D] text-[#F5F5F5]">
         <WishlistProvider>
           <CartProvider>
-            <Suspense fallback={null}>
-              <NavigationProgress />
-            </Suspense>
+            <NavigationProgress />
             <IntroSplash />
             <Navbar />
             <CartDrawer />
