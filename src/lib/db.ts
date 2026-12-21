@@ -389,6 +389,165 @@ function getDefaultLookbookItems(): LookbookItem[] {
   ];
 }
 
+const DEFAULT_PRODUCTS: Product[] = [
+  {
+    id: "prod-01",
+    slug: "kryzor-standard-oversized-tee-black",
+    name: "KRYZOR STANDARD OVERSIZED TEE",
+    category: "OVERSIZED",
+    productType: "OVERSIZED_TSHIRT",
+    shade: "BLACK",
+    price: 5200,
+    compareAtPrice: 6000,
+    description:
+      "Drop-shoulder boxy silhouette crafted from 240 GSM heavyweight combed cotton. Features minimalist chest K-slash emblem and bold full-back 'BE YOUR OWN STANDARD' statement print.",
+    fabric: "240 GSM Heavyweight Combed Cotton",
+    sizes: ["S", "M", "L", "XL", "2XL"],
+    colors: ["White", "Black", "Navy Blue", "Red"],
+    frontImage: "/images/products/oversized-tee-black-front.jpg",
+    backImage: "/images/products/oversized-tee-black-back.jpg",
+    isNew: true,
+    featured: true,
+    stock: 32,
+    createdAt: "2026-12-17T05:41:05.556Z",
+  },
+  {
+    id: "prod-02",
+    slug: "kryzor-apex-hoodie-obsidian",
+    name: "KRYZOR APEX HEAVY HOODIE — BLACK",
+    category: "HOODIES",
+    productType: "HOODIE",
+    shade: "BLACK",
+    price: 8900,
+    compareAtPrice: 10500,
+    description:
+      "Structured 420 GSM brushed fleece hoodie engineered for cold nights and street presence. Metallic-sheen KRYZOR back typography with front slash chest crest.",
+    fabric: "420 GSM Brushed Heavy Fleece",
+    sizes: ["S", "M", "L", "XL", "2XL"],
+    colors: ["Obsidian Black"],
+    frontImage: "/images/products/hoodie-black-front.jpg",
+    backImage: "/images/products/hoodie-black-back.jpg",
+    isNew: true,
+    featured: true,
+    stock: 18,
+    createdAt: "2026-12-17T05:41:05.556Z",
+  },
+  {
+    id: "prod-03",
+    slug: "kryzor-apex-hoodie-glacier",
+    name: "KRYZOR APEX HEAVY HOODIE — WHITE",
+    category: "HOODIES",
+    productType: "HOODIE",
+    shade: "WHITE",
+    price: 8900,
+    compareAtPrice: 10500,
+    description:
+      "Clean glacier-white heavyweight fleece hoodie with stark contrast K-slash front mark and cyber-blue accented KRYZOR back wordmark.",
+    fabric: "420 GSM Brushed Heavy Fleece",
+    sizes: ["S", "M", "L", "XL"],
+    colors: ["Glacier White"],
+    frontImage: "/images/products/hoodie-white-front.jpg",
+    backImage: "/images/products/hoodie-white-back.jpg",
+    isNew: true,
+    featured: true,
+    stock: 15,
+    createdAt: "2026-12-17T05:41:05.556Z",
+  },
+  {
+    id: "prod-04",
+    slug: "kryzor-spine-performance-tee-black",
+    name: "KRYZOR SPINE PERFORMANCE TEE — BLACK",
+    category: "T-SHIRTS",
+    productType: "REGULAR_TSHIRT",
+    shade: "BLACK",
+    price: 4500,
+    compareAtPrice: null,
+    description:
+      "Breathable 4-way stretch athletic tee built for movement. Minimal front chest wordmark paired with our signature vertical spine stripe and K-mark on the back.",
+    fabric: "190 GSM Moisture-Wicking Tech Knit",
+    sizes: ["S", "M", "L", "XL", "2XL"],
+    colors: ["White", "Black", "Navy Blue", "Red"],
+    frontImage: "/images/products/perf-tee-black-front.jpg",
+    backImage: "/images/products/perf-tee-black-back.jpg",
+    isNew: true,
+    featured: true,
+    stock: 40,
+    createdAt: "2026-12-17T05:41:05.556Z",
+  },
+  {
+    id: "prod-05",
+    slug: "kryzor-spine-performance-tee-navy",
+    name: "KRYZOR SPINE PERFORMANCE TEE — NAVY",
+    category: "T-SHIRTS",
+    productType: "REGULAR_TSHIRT",
+    shade: "NAVY",
+    price: 4500,
+    compareAtPrice: null,
+    description:
+      "Deep cobalt-navy athletic cut with reflective-feel white chest logo, woven hem tag, and crisp vertical spine detail.",
+    fabric: "190 GSM Moisture-Wicking Tech Knit",
+    sizes: ["S", "M", "L", "XL", "2XL"],
+    colors: ["White", "Black", "Navy Blue", "Red"],
+    frontImage: "/images/products/perf-tee-navy-front.jpg",
+    backImage: "/images/products/perf-tee-navy-back.jpg",
+    isNew: true,
+    featured: true,
+    stock: 28,
+    createdAt: "2026-12-17T05:41:05.556Z",
+  },
+  {
+    id: "prod-06",
+    slug: "kryzor-core-performance-tee-white",
+    name: "KRYZOR CORE PERFORMANCE TEE — WHITE",
+    category: "T-SHIRTS",
+    productType: "REGULAR_TSHIRT",
+    shade: "WHITE",
+    price: 4200,
+    compareAtPrice: null,
+    description:
+      "Crisp arctic white performance tee with stealth black chest wordmark and woven K-tab at the hem. Tailored athletic fit.",
+    fabric: "190 GSM Moisture-Wicking Tech Knit",
+    sizes: ["S", "M", "L", "XL"],
+    colors: ["White", "Black", "Navy Blue", "Red"],
+    frontImage: "/images/products/perf-tee-white-front.jpg",
+    backImage: "/images/products/perf-tee-white-front.jpg",
+    isNew: false,
+    featured: true,
+    stock: 35,
+    createdAt: "2026-12-17T05:41:05.556Z",
+  },
+];
+
+function getFallbackPublicProducts(filters?: {
+  category?: string;
+  productType?: string;
+  shade?: string;
+  chapterSlug?: string;
+  search?: string;
+}): PublicProduct[] {
+  return DEFAULT_PRODUCTS.map(sanitizeProductForPublic).filter((p) => {
+    if (filters?.category && filters.category !== "ALL" && p.category !== filters.category) {
+      return false;
+    }
+    if (filters?.productType && filters.productType !== "ALL" && p.productType !== filters.productType) {
+      return false;
+    }
+    if (filters?.shade && filters.shade !== "ALL" && p.shade !== filters.shade) {
+      return false;
+    }
+    if (filters?.chapterSlug && filters.chapterSlug !== "ALL" && p.chapterSlug !== filters.chapterSlug) {
+      return false;
+    }
+    if (filters?.search) {
+      const q = filters.search.toLowerCase();
+      if (!p.name.toLowerCase().includes(q) && !p.description.toLowerCase().includes(q)) {
+        return false;
+      }
+    }
+    return true;
+  });
+}
+
 // ==================== CHAPTERS ====================
 
 export async function getAllChapters(): Promise<Chapter[]> {
@@ -524,7 +683,7 @@ export async function getPublicProducts(filters?: {
     return products.map(sanitizeProductForPublic);
   } catch (err) {
     console.error("[KRYZOR DB] getPublicProducts fallback:", err);
-    return [];
+    return getFallbackPublicProducts(filters);
   }
 }
 
@@ -537,12 +696,19 @@ export async function getProductBySlug(
     const cached = allPublic.find((p) => p.slug === slug);
     if (cached) return cached;
   }
-  const db = await getDb();
-  const doc = await db
-    .collection<Product>("products")
-    .findOne({ slug }, { projection: { _id: 0 } });
-  if (!doc) return null;
-  return includeCost ? normalizeProduct(doc) : sanitizeProductForPublic(doc);
+  try {
+    const db = await getDb();
+    const doc = await db
+      .collection<Product>("products")
+      .findOne({ slug }, { projection: { _id: 0 } });
+    if (!doc) return null;
+    return includeCost ? normalizeProduct(doc) : sanitizeProductForPublic(doc);
+  } catch (err) {
+    console.error("[KRYZOR DB] getProductBySlug fallback:", err);
+    const fallback = DEFAULT_PRODUCTS.find((p) => p.slug === slug);
+    if (!fallback) return null;
+    return includeCost ? normalizeProduct(fallback) : sanitizeProductForPublic(fallback);
+  }
 }
 
 export async function getProductById(id: string): Promise<Product | null> {
