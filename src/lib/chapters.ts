@@ -39,10 +39,11 @@ export const DEFAULT_CHAPTERS: Chapter[] = [
     meaning: "The courage to begin.",
     story:
       "Every journey begins with a decision. Not with perfection, not with certainty, but with the courage to start. Your past does not define your future. This is where your story begins.",
-    colorDirection: "Black, White",
+    colorDirection: "Black, White, Red",
     colorPalette: [
       { name: "Black", hex: "#0D0D0D" },
       { name: "White", hex: "#F5F5F5" },
+      { name: "Crimson Red", hex: "#B91C1C" },
     ],
     symbolKey: "origin",
     symbolConcept: "Concentric circles with a central starting point.",

@@ -256,7 +256,7 @@ async function ensureCollectionsSeeded(db: Db) {
   }
   await chaptersCol.createIndex({ slug: 1 }, { unique: true }).catch(() => {});
 
-  // 2b. Seed Chapter 01 ORIGIN products if products collection is empty
+  // 2b. Seed Chapter 01 ORIGIN products if products collection is empty (or add BEGIN Red if only the initial 6 exist)
   const productsCol = db.collection<Product>("products");
   await deduplicateByKey<Product>(db, "products", "id");
   const productCount = await productsCol.countDocuments();
@@ -266,6 +266,15 @@ async function ensureCollectionsSeeded(db: Db) {
         productsCol.updateOne({ id: p.id }, { $setOnInsert: { ...p } }, { upsert: true })
       )
     );
+  } else if (productCount === 6) {
+    const redBegin = DEFAULT_PRODUCTS.find((p) => p.id === "prod-07");
+    if (redBegin) {
+      await productsCol.updateOne(
+        { id: redBegin.id },
+        { $setOnInsert: { ...redBegin } },
+        { upsert: true }
+      );
+    }
   }
   await productsCol.createIndex({ slug: 1 }, { unique: true }).catch(() => {});
 
@@ -478,6 +487,31 @@ const DEFAULT_PRODUCTS: Product[] = [
     isNew: true,
     featured: true,
     stock: 35,
+    status: "AVAILABLE",
+    createdAt: "2026-12-24T10:00:00.000Z",
+  },
+  {
+    id: "prod-07",
+    slug: "noverth-begin-regular-tee-red",
+    name: "BEGIN REGULAR T-SHIRT — CRIMSON RED",
+    category: "T-SHIRTS",
+    productType: "REGULAR_TSHIRT",
+    chapterSlug: "the-origin",
+    chapterName: "THE ORIGIN",
+    designCode: "OR-01",
+    shade: "RED",
+    price: 4500,
+    compareAtPrice: null,
+    description:
+      "Chapter 01 — The Origin. Deep crimson-red regular-fit tee featuring the centered white NV chest crest and bold vertical NOVERTH spine typography on the back.",
+    fabric: "200 GSM Combed Cotton Jersey",
+    sizes: ["S", "M", "L", "XL", "2XL"],
+    colors: ["Red"],
+    frontImage: "/images/products/begin-regular-tee-red-front.jpg",
+    backImage: "/images/products/begin-regular-tee-red-back.jpg",
+    isNew: true,
+    featured: true,
+    stock: 30,
     status: "AVAILABLE",
     createdAt: "2026-12-24T10:00:00.000Z",
   },
