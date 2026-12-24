@@ -12,7 +12,7 @@ interface NewsletterSectionProps {
 
 export function NewsletterSection({
   heading = "GET FIRST ACCESS BEFORE IT SELLS OUT.",
-  subheading = "Every KRYZOR drop is strictly limited with zero restocks. Join the Inner Circle for early chapter access before public release.",
+  subheading = "Every NOVERTH drop is strictly limited with zero restocks. Join the Inner Circle for early chapter access before public release.",
   chapterInterest = "ALL",
   compact = false,
 }: NewsletterSectionProps) {
@@ -26,7 +26,7 @@ export function NewsletterSection({
     e.preventDefault();
     setError("");
     if (!consent) {
-      setError("Please confirm your consent to receive updates from KRYZOR.");
+      setError("Please confirm your consent to receive updates from NOVERTH.");
       return;
     }
 
@@ -68,7 +68,7 @@ export function NewsletterSection({
       <div className={compact ? "space-y-4" : "relative z-10 max-w-2xl mx-auto text-center space-y-6"}>
         <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0095FF]/10 border border-[#0095FF]/35 font-code text-[10px] uppercase tracking-[0.26em] text-[#0095FF]">
           <Lock className="w-3 h-3" />
-          <span>{chapterInterest !== "ALL" ? "RELEASE NOTIFICATION" : "KRYZOR INNER CIRCLE"}</span>
+          <span>{chapterInterest !== "ALL" ? "RELEASE NOTIFICATION" : "NOVERTH INNER CIRCLE"}</span>
         </span>
         <h2
           className={`font-display font-bold uppercase tracking-[0.06em] text-[#F5F5F5] ${
@@ -82,7 +82,7 @@ export function NewsletterSection({
         {success ? (
           <div className="inline-flex items-center gap-2.5 px-5 py-3.5 bg-emerald-500/10 border border-emerald-500/40 text-xs font-code uppercase tracking-wider text-emerald-300">
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>You are subscribed to KRYZOR updates.</span>
+            <span>You are subscribed to NOVERTH updates.</span>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4 pt-2">
@@ -119,7 +119,7 @@ export function NewsletterSection({
               />
               <span>
                 I consent to receive collection announcements, drop notifications, and brand updates
-                from KRYZOR. You can unsubscribe at any time.
+                from NOVERTH. You can unsubscribe at any time.
               </span>
             </label>
 

@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Returns & Exchanges",
-  description: "Returns and size exchange guidelines for KRYZOR clothing orders.",
+  description: "Returns and size exchange guidelines for NOVERTH clothing orders.",
 };
 
 export default function ReturnsPolicyPage() {

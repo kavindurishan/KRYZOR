@@ -39,28 +39,26 @@ export const DEFAULT_CHAPTERS: Chapter[] = [
     meaning: "The courage to begin.",
     story:
       "Every journey begins with a decision. Not with perfection, not with certainty, but with the courage to start. Your past does not define your future. This is where your story begins.",
-    colorDirection: "White, Black, Navy Blue, Red",
+    colorDirection: "Black, White",
     colorPalette: [
-      { name: "White", hex: "#F5F5F5" },
       { name: "Black", hex: "#0D0D0D" },
-      { name: "Navy Blue", hex: "#14243D" },
-      { name: "Red", hex: "#B91C1C" },
+      { name: "White", hex: "#F5F5F5" },
     ],
     symbolKey: "origin",
     symbolConcept: "Concentric circles with a central starting point.",
-    coverImage: "/images/products/oversized-tee-black-back.jpg",
+    coverImage: "/images/products/become-oversized-tee-black-back.jpg",
     releaseDate: null,
     releaseLabel: "DROP 001 — NOW AVAILABLE",
     status: "AVAILABLE",
     featured: true,
     subDesigns: [
-      { code: "OR-01", name: "BEGIN", productType: "OVERSIZED_TSHIRT", status: "AVAILABLE" },
-      { code: "OR-02", name: "BECOME", productType: "REGULAR_TSHIRT", status: "AVAILABLE" },
-      { code: "OR-03", name: "EVOLVE", productType: "OVERSIZED_TSHIRT", status: "AVAILABLE" },
+      { code: "OR-01", name: "BEGIN", productType: "REGULAR_TSHIRT", status: "AVAILABLE" },
+      { code: "OR-02", name: "BECOME", productType: "OVERSIZED_TSHIRT", status: "AVAILABLE" },
+      { code: "OR-03", name: "EVOLVE", productType: "HOODIE", status: "AVAILABLE" },
     ],
-    seoTitle: "Chapter 01 — The Origin | KRYZOR",
+    seoTitle: "Chapter 01 — The Origin | NOVERTH",
     seoDescription:
-      "Everything Begins Somewhere. Explore Chapter 01 — The Origin by KRYZOR. The courage to begin, redefine yourself, and take the first step.",
+      "Everything Begins Somewhere. Explore Chapter 01 — The Origin by NOVERTH. The courage to begin, redefine yourself, and take the first step.",
   },
   {
     id: "chapter-02",
@@ -90,9 +88,9 @@ export const DEFAULT_CHAPTERS: Chapter[] = [
       { code: "VI-02", name: "PURPOSE", status: "COMING_SOON" },
       { code: "VI-03", name: "DIRECTION", status: "COMING_SOON" },
     ],
-    seoTitle: "Chapter 02 — The Vision | KRYZOR",
+    seoTitle: "Chapter 02 — The Vision | NOVERTH",
     seoDescription:
-      "See What Others Don't. Chapter 02 — The Vision represents clarity, purpose, and direction. Coming soon from KRYZOR.",
+      "See What Others Don't. Chapter 02 — The Vision represents clarity, purpose, and direction. Coming soon from NOVERTH.",
   },
   {
     id: "chapter-03",
@@ -122,9 +120,9 @@ export const DEFAULT_CHAPTERS: Chapter[] = [
       { code: "SA-02", name: "DISCIPLINE", status: "COMING_SOON" },
       { code: "SA-03", name: "UNSEEN", status: "COMING_SOON" },
     ],
-    seoTitle: "Chapter 03 — Silent Ambition | KRYZOR",
+    seoTitle: "Chapter 03 — Silent Ambition | NOVERTH",
     seoDescription:
-      "Move in Silence. Chapter 03 — Silent Ambition celebrates discipline and consistent unseen effort. Coming soon from KRYZOR.",
+      "Move in Silence. Chapter 03 — Silent Ambition celebrates discipline and consistent unseen effort. Coming soon from NOVERTH.",
   },
   {
     id: "chapter-04",
@@ -154,9 +152,9 @@ export const DEFAULT_CHAPTERS: Chapter[] = [
       { code: "ST-02", name: "SCARS", status: "COMING_SOON" },
       { code: "ST-03", name: "RESIST", status: "COMING_SOON" },
     ],
-    seoTitle: "Chapter 04 — The Struggle | KRYZOR",
+    seoTitle: "Chapter 04 — The Struggle | NOVERTH",
     seoDescription:
-      "Pressure Creates Strength. Chapter 04 — The Struggle honors resilience through adversity. Coming soon from KRYZOR.",
+      "Pressure Creates Strength. Chapter 04 — The Struggle honors resilience through adversity. Coming soon from NOVERTH.",
   },
   {
     id: "chapter-05",
@@ -187,9 +185,9 @@ export const DEFAULT_CHAPTERS: Chapter[] = [
       { code: "RI-02", name: "ASCEND", status: "COMING_SOON" },
       { code: "RI-03", name: "COMEBACK", status: "COMING_SOON" },
     ],
-    seoTitle: "Chapter 05 — The Rise | KRYZOR",
+    seoTitle: "Chapter 05 — The Rise | NOVERTH",
     seoDescription:
-      "Rise Beyond the Fall. Chapter 05 — The Rise represents recovery, confidence, and new beginnings. Coming soon from KRYZOR.",
+      "Rise Beyond the Fall. Chapter 05 — The Rise represents recovery, confidence, and new beginnings. Coming soon from NOVERTH.",
   },
   {
     id: "chapter-06",
@@ -220,9 +218,9 @@ export const DEFAULT_CHAPTERS: Chapter[] = [
       { code: "LI-02", name: "BEYOND", status: "COMING_SOON" },
       { code: "LI-03", name: "EXPAND", status: "COMING_SOON" },
     ],
-    seoTitle: "Chapter 06 — Limitless | KRYZOR",
+    seoTitle: "Chapter 06 — Limitless | NOVERTH",
     seoDescription:
-      "Beyond Every Limit. Chapter 06 — Limitless represents breaking boundaries and continuous evolution. Coming soon from KRYZOR.",
+      "Beyond Every Limit. Chapter 06 — Limitless represents breaking boundaries and continuous evolution. Coming soon from NOVERTH.",
   },
   {
     id: "chapter-07",
@@ -252,8 +250,8 @@ export const DEFAULT_CHAPTERS: Chapter[] = [
       { code: "LE-02", name: "IMPACT", status: "COMING_SOON" },
       { code: "LE-03", name: "TIMELESS", status: "COMING_SOON" },
     ],
-    seoTitle: "Chapter 07 — The Legacy | KRYZOR",
+    seoTitle: "Chapter 07 — The Legacy | NOVERTH",
     seoDescription:
-      "Build What Outlives You. Chapter 07 — The Legacy represents individual identity and lasting impact. Coming soon from KRYZOR.",
+      "Build What Outlives You. Chapter 07 — The Legacy represents individual identity and lasting impact. Coming soon from NOVERTH.",
   },
 ];

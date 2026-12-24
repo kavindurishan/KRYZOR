@@ -284,7 +284,7 @@ export default function CheckoutPage() {
       <div className="bg-[#0D0D0D] text-[#F5F5F5] py-24 px-4 text-center space-y-5">
         <h1 className="font-display text-4xl font-bold uppercase">YOUR BAG IS EMPTY</h1>
         <p className="text-sm text-[#BFC3C9]">
-          Add KRYZOR pieces to your shopping bag before proceeding to checkout.
+          Add NOVERTH pieces to your shopping bag before proceeding to checkout.
         </p>
         <Link
           href="/shop"

@@ -6,7 +6,7 @@ import { PageHeroBanner } from "@/components/PageHeroBanner";
 export const metadata: Metadata = {
   title: "Our Story — BE YOUR OWN STANDARD.",
   description:
-    "KRYZOR was born from the belief that you do not need to live by someone else's standards. Discover our mission, vision, and core values.",
+    "NOVERTH was born from the belief that you do not need to live by someone else's standards. Discover our mission, vision, and core values.",
 };
 
 const CORE_VALUES = [
@@ -25,7 +25,7 @@ export default function OurStoryPage() {
       {/* Hero */}
       <PageHeroBanner
         image="/images/editorial/hero-story.jpg"
-        imageAlt="KRYZOR Our Story Editorial"
+        imageAlt="NOVERTH Our Story Editorial"
         eyebrow="OUR STORY // THE MANIFESTO"
         title="BE YOUR OWN STANDARD."
         subtitle="Seven Chapters. One Journey. Your Legacy."
@@ -53,10 +53,10 @@ export default function OurStoryPage() {
             <div className="space-y-4">
               <span className="inline-flex items-center gap-2 font-code text-[11px] uppercase tracking-[0.28em] text-[#0095FF]">
                 <span className="w-6 h-[1px] bg-[#0095FF]" />
-                <span>THE KRYZOR PHILOSOPHY</span>
+                <span>THE NOVERTH PHILOSOPHY</span>
               </span>
               <blockquote className="pl-5 border-l-2 border-[#0095FF] font-display text-2xl sm:text-4xl font-bold uppercase tracking-[0.01em] leading-[1.18] text-[#F5F5F5]">
-                KRYZOR was born from the belief that you do not need to live by someone else&apos;s
+                NOVERTH was born from the belief that you do not need to live by someone else&apos;s
                 standards.
               </blockquote>
               <p className="text-base text-[#BFC3C9] leading-relaxed pt-1">
@@ -79,7 +79,7 @@ export default function OurStoryPage() {
                 <p className="text-sm text-[#CBD5E1] leading-relaxed">
                   We believe clothing can represent more than appearance. It can reflect ambition,
                   individuality, resilience, and the determination to become something greater.
-                  KRYZOR is a lifestyle and streetwear brand inspired by the journey of personal
+                  NOVERTH is a lifestyle and streetwear brand inspired by the journey of personal
                   evolution.
                 </p>
               </div>
@@ -112,7 +112,7 @@ export default function OurStoryPage() {
                 </div>
                 <p className="text-sm text-[#CBD5E1] leading-relaxed">
                   We create for the dreamers, the builders, the believers, and those who choose
-                  their own path. Every KRYZOR release is produced in strictly limited stock with
+                  their own path. Every NOVERTH release is produced in strictly limited stock with
                   zero restocks — once a piece is claimed, it becomes part of the permanent archive.
                 </p>
               </div>
@@ -131,7 +131,7 @@ export default function OurStoryPage() {
               <div className="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <p className="font-display text-xs font-semibold uppercase tracking-[0.22em] text-[#F5F5F5]">
-                    KRYZOR — BE YOUR OWN STANDARD.
+                    NOVERTH — BE YOUR OWN STANDARD.
                   </p>
                   <p className="font-code text-[10px] uppercase tracking-[0.22em] text-[#C9B382]">
                     Seven Chapters. One Journey. Your Legacy.
@@ -155,8 +155,8 @@ export default function OurStoryPage() {
               <div className="space-y-4">
                 <div className="group relative aspect-[3/4] overflow-hidden bg-[#0C101A] border border-white/10 hover:border-[#0095FF]/60 transition-all duration-500">
                   <img
-                    src="/images/products/oversized-tee-black-back.jpg"
-                    alt="KRYZOR Heavyweight Streetwear Silhouette"
+                    src="/images/products/become-oversized-tee-black-back.jpg"
+                    alt="NOVERTH Heavyweight Streetwear Silhouette"
                     loading="lazy"
                     className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-700"
                   />
@@ -183,14 +183,14 @@ export default function OurStoryPage() {
                   </p>
                   <div className="w-10 sm:w-12 h-[2px] bg-[#C9B382]" />
                   <p className="font-code text-[8px] sm:text-[9px] uppercase tracking-[0.18em] sm:tracking-[0.24em] text-[#C9B382]">
-                    KRYZOR ATELIER // SRI LANKA
+                    NOVERTH ATELIER // SRI LANKA
                   </p>
                 </div>
 
                 <div className="group relative aspect-[4/3] overflow-hidden bg-[#0C101A] border border-white/10 hover:border-white/30 transition-all duration-500">
                   <img
                     src="/images/editorial/hero-contact.jpg"
-                    alt="KRYZOR Atelier Craftsmanship"
+                    alt="NOVERTH Atelier Craftsmanship"
                     loading="lazy"
                     className="w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform duration-700"
                   />
@@ -206,7 +206,7 @@ export default function OurStoryPage() {
                 <div className="group relative aspect-[4/3] overflow-hidden bg-[#0C101A] border border-white/10 hover:border-[#C9B382]/60 transition-all duration-500">
                   <img
                     src="/images/editorial/hero-lookbook.jpg"
-                    alt="KRYZOR Campaign Lookbook"
+                    alt="NOVERTH Campaign Lookbook"
                     loading="lazy"
                     className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-700"
                   />
@@ -218,8 +218,8 @@ export default function OurStoryPage() {
 
                 <div className="group relative aspect-[3/4] overflow-hidden bg-[#0C101A] border border-white/10 hover:border-[#0095FF]/60 transition-all duration-500">
                   <img
-                    src="/images/products/hoodie-black-front.jpg"
-                    alt="KRYZOR Structured Heavyweight Fleece"
+                    src="/images/products/evolve-hoodie-black-back.jpg"
+                    alt="NOVERTH Structured Heavyweight Fleece"
                     loading="lazy"
                     className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-700"
                   />
@@ -236,14 +236,14 @@ export default function OurStoryPage() {
 
                 <div className="group relative aspect-[4/3] overflow-hidden bg-[#0C101A] border border-white/10 hover:border-white/30 transition-all duration-500">
                   <img
-                    src="/images/products/perf-tee-navy-back.jpg"
-                    alt="KRYZOR Midnight Navy Edition"
+                    src="/images/products/begin-regular-tee-black-back.jpg"
+                    alt="NOVERTH Origin Monochrome Edition"
                     loading="lazy"
                     className="w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform duration-700"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#05070D]/80 via-transparent to-transparent" />
                   <span className="absolute bottom-3 left-3 font-code text-[9px] uppercase tracking-[0.22em] text-[#BFC3C9]">
-                    MIDNIGHT NAVY EDITION
+                    ORIGIN MONOCHROME EDITION
                   </span>
                 </div>
               </div>

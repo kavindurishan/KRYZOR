@@ -39,27 +39,27 @@ const ibmPlexMono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "KRYZOR — Premium Streetwear & Lifestyle Clothing Sri Lanka",
-    template: "%s | KRYZOR",
+    default: "NOVERTH — Premium Streetwear & Lifestyle Clothing Sri Lanka",
+    template: "%s | NOVERTH",
   },
   description:
-    "Discover KRYZOR, a Sri Lankan lifestyle and streetwear brand inspired by ambition, individuality, and personal growth. Explore the Seven Chapters and wear your journey.",
+    "Discover NOVERTH, a Sri Lankan lifestyle and streetwear brand inspired by ambition, individuality, and personal growth. Explore the Seven Chapters and wear your journey.",
   icons: {
-    icon: "/images/brand/icon-k-white.jpg",
-    shortcut: "/images/brand/icon-k-white.jpg",
-    apple: "/images/brand/icon-k-white.jpg",
+    icon: "/images/brand/icon-noverth-white.jpg",
+    shortcut: "/images/brand/icon-noverth-white.jpg",
+    apple: "/images/brand/icon-noverth-white.jpg",
   },
   openGraph: {
-    title: "KRYZOR — Premium Streetwear & Lifestyle Clothing Sri Lanka",
+    title: "NOVERTH — Premium Streetwear & Lifestyle Clothing Sri Lanka",
     description:
-      "BE YOUR OWN STANDARD. Seven Chapters. One Journey. Your Legacy. Discover KRYZOR dark luxury streetwear in Sri Lanka.",
-    siteName: "KRYZOR",
+      "BE YOUR OWN STANDARD. Seven Chapters. One Journey. Your Legacy. Discover NOVERTH dark luxury streetwear in Sri Lanka.",
+    siteName: "NOVERTH",
     locale: "en_LK",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "KRYZOR — BE YOUR OWN STANDARD.",
+    title: "NOVERTH — BE YOUR OWN STANDARD.",
     description: "Seven Chapters. One Journey. Your Legacy.",
   },
 };

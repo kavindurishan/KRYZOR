@@ -12,7 +12,7 @@ interface WishlistContextValue {
 }
 
 const WishlistContext = createContext<WishlistContextValue | undefined>(undefined);
-const STORAGE_KEY = "kryzor_wishlist_v1";
+const STORAGE_KEY = "noverth_wishlist_v1";
 
 export function WishlistProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<WishlistItem[]>([]);

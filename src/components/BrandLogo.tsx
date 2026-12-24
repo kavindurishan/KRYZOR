@@ -20,12 +20,12 @@ export function BrandLogo({ variant = "nav", scrolled = false }: BrandLogoProps)
   return (
     <Link
       href="/"
-      aria-label="KRYZOR Home"
+      aria-label="NOVERTH Home"
       className="group relative inline-flex items-center shrink-0 focus:outline-none"
     >
       <img
-        src="/images/brand/logo-kryzor.png"
-        alt="KRYZOR — Be Your Own Standard"
+        src="/images/brand/logo-noverth.png"
+        alt="NOVERTH — Be Your Own Standard"
         className={`w-auto object-contain mix-blend-screen select-none transition-all duration-300 ease-out group-hover:scale-[1.04] group-hover:brightness-110 ${sizeClass}`}
       />
     </Link>

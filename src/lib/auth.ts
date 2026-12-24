@@ -1,14 +1,14 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 
-export const ADMIN_COOKIE_NAME = "kryzor_admin_session";
-export const CUSTOMER_COOKIE_NAME = "kryzor_customer_session";
+export const ADMIN_COOKIE_NAME = "noverth_admin_session";
+export const CUSTOMER_COOKIE_NAME = "noverth_customer_session";
 
 function getSessionSecret(): string {
   const secret =
     process.env.SESSION_SECRET ||
     process.env.ADMIN_PASSCODE ||
-    "kryzor-dev-fallback-secret-change-in-env";
+    "noverth-dev-fallback-secret-change-in-env";
   return crypto.createHash("sha256").update(secret).digest("hex");
 }
 
@@ -44,7 +44,7 @@ export function verifySignedToken<T extends Record<string, unknown>>(token: stri
 }
 
 export function getAdminPasscode(): string {
-  return process.env.ADMIN_PASSCODE || "kryzor2026";
+  return process.env.ADMIN_PASSCODE || "noverth2026";
 }
 
 export function createAdminSessionToken(): string {

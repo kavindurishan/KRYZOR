@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Shop All Streetwear",
   description:
-    "Browse KRYZOR Regular T-Shirts, Oversized T-Shirts, Hoodies, and Chapter releases in Sri Lanka.",
+    "Browse NOVERTH Regular T-Shirts, Oversized T-Shirts, Hoodies, and Chapter releases in Sri Lanka.",
 };
 
 export default async function ShopPage({

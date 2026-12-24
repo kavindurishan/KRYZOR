@@ -43,13 +43,13 @@ export function IntroSplash() {
     <AnimatePresence>
       {visible && (
         <motion.div
-          key="kryzor-intro-splash"
+          key="noverth-intro-splash"
           initial={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.4, ease: "easeOut" }}
           onClick={handleDismiss}
           className="fixed inset-0 z-[100] bg-black flex items-center justify-center overflow-hidden cursor-pointer select-none px-6"
-          aria-label="KRYZOR Intro"
+          aria-label="NOVERTH Intro"
         >
           {/* Seamless Logo Only — Pure Black Canvas, Zero Box/Frame */}
           <motion.div
@@ -58,11 +58,11 @@ export function IntroSplash() {
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className="relative inline-flex items-center justify-center overflow-hidden"
           >
-            {/* Official KRYZOR Logo */}
+            {/* Official NOVERTH Logo */}
             <img
-              src="/images/brand/logo-kryzor.png"
-              alt="KRYZOR — Be Your Own Standard"
-              className="w-[290px] sm:w-[440px] md:w-[540px] h-auto object-contain block"
+              src="/images/brand/logo-noverth-stacked.png"
+              alt="NOVERTH — Be Your Own Standard"
+              className="w-[230px] sm:w-[320px] md:w-[380px] h-auto object-contain block"
             />
 
             {/* Running Electric Blue Energy Sweep illuminating the logo's blue lines */}

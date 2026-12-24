@@ -24,10 +24,10 @@ export function LookbookClient({ items, chapters }: LookbookClientProps) {
     <div className="bg-[#0D0D0D] text-[#F5F5F5]">
       <PageHeroBanner
         image="/images/editorial/hero-lookbook.jpg"
-        imageAlt="KRYZOR Editorial Lookbook Campaign"
+        imageAlt="NOVERTH Editorial Lookbook Campaign"
         eyebrow="EDITORIAL PHOTOGRAPHY"
         title="LOOKBOOK"
-        description="Visual studies from the KRYZOR archive. Wear your journey."
+        description="Visual studies from the NOVERTH archive. Wear your journey."
       >
         {/* Filter by Chapter */}
         <div className="flex flex-wrap gap-2 pt-2">

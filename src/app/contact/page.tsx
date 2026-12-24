@@ -55,9 +55,9 @@ export default function ContactPage() {
     <div className="bg-[#0D0D0D] text-[#F5F5F5]">
       <PageHeroBanner
         image="/images/editorial/hero-contact.jpg"
-        imageAlt="KRYZOR Studio Atelier"
+        imageAlt="NOVERTH Studio Atelier"
         eyebrow="CUSTOMER SUPPORT"
-        title="CONTACT KRYZOR"
+        title="CONTACT NOVERTH"
         description="Questions about sizing, orders, chapter releases, or collaborations? Reach out below and our team will respond promptly."
         compact
       />
@@ -69,14 +69,14 @@ export default function ContactPage() {
             <div className="relative aspect-[16/10] overflow-hidden bg-[#121215] border border-[#363636]/70">
               <img
                 src="/images/editorial/hero-contact.jpg"
-                alt="KRYZOR Sri Lanka Studio"
+                alt="NOVERTH Sri Lanka Studio"
                 loading="lazy"
                 className="w-full h-full object-cover opacity-80"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0D0D0D] via-transparent to-transparent" />
               <div className="absolute bottom-4 left-4 right-4">
                 <p className="font-code text-[10px] uppercase tracking-[0.24em] text-[#BFC3C9]">
-                  KRYZOR STUDIO // {settings?.studioLocation || "KRM Group, Nugegoda, Sri Lanka"}
+                  NOVERTH STUDIO // {settings?.studioLocation || "KRM Group, Nugegoda, Sri Lanka"}
                 </p>
               </div>
             </div>
@@ -169,7 +169,7 @@ export default function ContactPage() {
                   <CheckCircle2 className="w-10 h-10 text-[#0095ff] mx-auto" />
                   <h2 className="font-display text-2xl font-bold uppercase">MESSAGE RECEIVED</h2>
                   <p className="text-sm text-[#BFC3C9] max-w-md mx-auto">
-                    Thank you for reaching out to KRYZOR. We have recorded your inquiry and will
+                    Thank you for reaching out to NOVERTH. We have recorded your inquiry and will
                     follow up shortly.
                   </p>
                   <button

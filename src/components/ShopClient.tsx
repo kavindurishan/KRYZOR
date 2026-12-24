@@ -131,10 +131,10 @@ export function ShopClient({
       {/* Header */}
       <PageHeroBanner
         image="/images/editorial/hero-shop.jpg"
-        imageAlt="KRYZOR Collection Studio"
-        eyebrow="KRYZOR CATALOG"
+        imageAlt="NOVERTH Collection Studio"
+        eyebrow="NOVERTH CATALOG"
         title="SHOP THE COLLECTION"
-        description="Verified available pieces across released KRYZOR chapters. All prices in Sri Lankan Rupees (LKR)."
+        description="Verified available pieces across released NOVERTH chapters. All prices in Sri Lankan Rupees (LKR)."
         compact
       >
         <div className="relative w-full max-w-md pt-2">

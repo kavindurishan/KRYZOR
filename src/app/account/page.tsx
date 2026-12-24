@@ -117,7 +117,7 @@ export default function AccountPage() {
         <div className="max-w-md mx-auto bg-[#121215] border border-[#363636] p-8 space-y-6">
           <div className="space-y-2">
             <span className="font-code text-[11px] uppercase tracking-[0.26em] text-[#BFC3C9]">
-              KRYZOR MEMBER ACCESS
+              NOVERTH MEMBER ACCESS
             </span>
             <h1 className="font-display text-3xl font-bold uppercase">
               {mode === "login" ? "SIGN IN" : "CREATE ACCOUNT"}

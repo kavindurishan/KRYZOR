@@ -12,11 +12,11 @@ export default function WishlistPage() {
   return (
     <div className="bg-[#0D0D0D] text-[#F5F5F5] min-h-[75vh]">
       <PageHeroBanner
-        image="/images/products/hoodie-black-back.jpg"
-        imageAlt="KRYZOR Saved Wishlist"
+        image="/images/products/evolve-hoodie-black-back.jpg"
+        imageAlt="NOVERTH Saved Wishlist"
         eyebrow="SAVED PIECES"
         title={`WISHLIST (${items.length})`}
-        description="Your curated KRYZOR archive. Pieces saved for your next chapter."
+        description="Your curated NOVERTH archive. Pieces saved for your next chapter."
         compact
       />
 

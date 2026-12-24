@@ -20,10 +20,10 @@ export async function generateMetadata({
   const product = (await getProductBySlug(slug, false)) as PublicProduct | null;
   if (!product) return { title: "Product Not Found" };
   return {
-    title: `${product.name} — ${product.chapterName || "KRYZOR"}`,
+    title: `${product.name} — ${product.chapterName || "NOVERTH"}`,
     description: product.meaning || product.description,
     openGraph: {
-      title: `${product.name} | KRYZOR`,
+      title: `${product.name} | NOVERTH`,
       description: product.meaning || product.description,
       images: [product.frontImage],
     },
@@ -67,7 +67,7 @@ export default async function ProductPage({
           sku: product.sku || product.designCode || product.id,
           brand: {
             "@type": "Brand",
-            name: "KRYZOR",
+            name: "NOVERTH",
           },
           offers: {
             "@type": "Offer",

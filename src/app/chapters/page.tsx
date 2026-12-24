@@ -6,13 +6,13 @@ import { ChapterSymbol } from "@/components/ChapterSymbol";
 import { PageHeroBanner } from "@/components/PageHeroBanner";
 
 const CHAPTER_VISUALS: Record<string, string> = {
-  "the-origin": "/images/products/oversized-tee-black-back.jpg",
-  "the-vision": "/images/products/perf-tee-navy-back.jpg",
-  "silent-ambition": "/images/products/perf-tee-black-back.jpg",
-  "the-struggle": "/images/products/hoodie-black-back.jpg",
-  "the-rise": "/images/products/hoodie-white-back.jpg",
-  limitless: "/images/products/perf-tee-navy-front.jpg",
-  "the-legacy": "/images/products/hoodie-black-front.jpg",
+  "the-origin": "/images/products/become-oversized-tee-black-back.jpg",
+  "the-vision": "/images/products/begin-regular-tee-black-back.jpg",
+  "silent-ambition": "/images/products/begin-regular-tee-white-back.jpg",
+  "the-struggle": "/images/products/evolve-hoodie-black-back.jpg",
+  "the-rise": "/images/products/evolve-hoodie-white-back.jpg",
+  limitless: "/images/products/become-oversized-tee-white-back.jpg",
+  "the-legacy": "/images/products/evolve-hoodie-black-front.jpg",
 };
 
 const CHAPTER_ACCENTS: Record<string, string> = {
@@ -30,7 +30,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "The Chapters — Seven Chapters. One Journey. Your Legacy.",
   description:
-    "Explore the Seven Chapters of KRYZOR: The Origin, The Vision, Silent Ambition, The Struggle, The Rise, Limitless, and The Legacy.",
+    "Explore the Seven Chapters of NOVERTH: The Origin, The Vision, Silent Ambition, The Struggle, The Rise, Limitless, and The Legacy.",
 };
 
 export default async function ChaptersPage() {
@@ -41,10 +41,10 @@ export default async function ChaptersPage() {
       {/* Header */}
       <PageHeroBanner
         image="/images/editorial/hero-chapters.jpg"
-        imageAlt="The Seven Chapters of KRYZOR"
+        imageAlt="The Seven Chapters of NOVERTH"
         eyebrow="SEVEN CHAPTERS. ONE JOURNEY. YOUR LEGACY."
         title="THE CHAPTERS"
-        description="The Seven Chapters of KRYZOR represent the stages of personal evolution. Each collection tells a different story through distinctive designs, meaningful symbolism, and a unique creative identity."
+        description="The Seven Chapters of NOVERTH represent the stages of personal evolution. Each collection tells a different story through distinctive designs, meaningful symbolism, and a unique creative identity."
         align="center"
       />
 

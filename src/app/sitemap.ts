@@ -4,7 +4,7 @@ import { getAllChapters, getPublicProducts } from "@/lib/db";
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://kryzor.lk";
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://noverth.lk";
   const now = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [

@@ -116,8 +116,8 @@ export default function AdminDashboardPage() {
   const [pDesc, setPDesc] = useState("");
   const [pSizes, setPSizes] = useState("S, M, L, XL, 2XL");
   const [pColors, setPColors] = useState("White, Black, Navy Blue, Red");
-  const [pFrontImg, setPFrontImg] = useState("/images/products/oversized-tee-black-front.jpg");
-  const [pBackImg, setPBackImg] = useState("/images/products/oversized-tee-black-back.jpg");
+  const [pFrontImg, setPFrontImg] = useState("/images/products/become-oversized-tee-black-front.jpg");
+  const [pBackImg, setPBackImg] = useState("/images/products/become-oversized-tee-black-back.jpg");
   const [pStoryCard, setPStoryCard] = useState(false);
   const [pLimited, setPLimited] = useState(false);
 
@@ -135,7 +135,7 @@ export default function AdminDashboardPage() {
   const [lbTitle, setLbTitle] = useState("");
   const [lbCaption, setLbCaption] = useState("");
   const [lbChapter, setLbChapter] = useState("the-origin");
-  const [lbImage, setLbImage] = useState("/images/products/oversized-tee-black-back.jpg");
+  const [lbImage, setLbImage] = useState("/images/products/become-oversized-tee-black-back.jpg");
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -308,8 +308,8 @@ export default function AdminDashboardPage() {
     setPDesc("");
     setPSizes("S, M, L, XL, 2XL");
     setPColors("White, Black, Navy Blue, Red");
-    setPFrontImg("/images/products/oversized-tee-black-front.jpg");
-    setPBackImg("/images/products/oversized-tee-black-back.jpg");
+    setPFrontImg("/images/products/become-oversized-tee-black-front.jpg");
+    setPBackImg("/images/products/become-oversized-tee-black-back.jpg");
     setPStoryCard(false);
     setPLimited(false);
     setShowProductForm(true);
@@ -362,7 +362,7 @@ export default function AdminDashboardPage() {
       gsm: pGsm,
       fit: pFit,
       meaning: pMeaning,
-      description: pDesc || "Premium KRYZOR dark luxury streetwear piece.",
+      description: pDesc || "Premium NOVERTH dark luxury streetwear piece.",
       sizes: pSizes
         .split(",")
         .map((s) => s.trim())
@@ -515,7 +515,7 @@ export default function AdminDashboardPage() {
   if (authenticated === null) {
     return (
       <div className="min-h-screen bg-[#0D0D0D] flex items-center justify-center font-code text-xs text-[#BFC3C9]">
-        Loading KRYZOR Admin...
+        Loading NOVERTH Admin...
       </div>
     );
   }
@@ -530,7 +530,7 @@ export default function AdminDashboardPage() {
             </div>
             <div>
               <span className="font-code text-[10px] tracking-[0.25em] text-[#BFC3C9] uppercase">
-                KRYZOR STUDIO
+                NOVERTH STUDIO
               </span>
               <h1 className="font-display text-2xl font-bold uppercase text-[#F5F5F5]">
                 ADMIN DASHBOARD
@@ -591,7 +591,7 @@ export default function AdminDashboardPage() {
       <aside className="w-full lg:w-64 bg-[#121215] border-b lg:border-b-0 lg:border-r border-[#363636] flex flex-col">
         <div className="p-6 border-b border-[#363636] flex items-center justify-between">
           <div>
-            <p className="font-display text-lg font-bold tracking-[0.14em] uppercase">KRYZOR</p>
+            <p className="font-display text-lg font-bold tracking-[0.14em] uppercase">NOVERTH</p>
             <p className="font-code text-[10px] uppercase tracking-[0.22em] text-[#BFC3C9]/70">
               ADMIN CONSOLE
             </p>

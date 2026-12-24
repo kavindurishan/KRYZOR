@@ -79,11 +79,11 @@ function TrackOrderContent() {
   return (
     <div className="bg-[#0D0D0D] text-[#F5F5F5] min-h-[75vh]">
       <PageHeroBanner
-        image="/images/products/perf-tee-navy-back.jpg"
-        imageAlt="KRYZOR Order Tracking"
+        image="/images/products/begin-regular-tee-black-back.jpg"
+        imageAlt="NOVERTH Order Tracking"
         eyebrow="ORDER TRACKING"
         title="TRACK YOUR ORDER"
-        description="Enter your KRYZOR Order ID (e.g. KRZ-2026-1042) to check payment verification, packing, and courier dispatch details."
+        description="Enter your NOVERTH Order ID (e.g. NVT-2026-1042) to check payment verification, packing, and courier dispatch details."
         compact
       />
 
@@ -96,7 +96,7 @@ function TrackOrderContent() {
               type="text"
               value={orderIdInput}
               onChange={(e) => setOrderIdInput(e.target.value)}
-              placeholder="ENTER ORDER ID (E.G. KRZ-2026-XXXX)"
+              placeholder="ENTER ORDER ID (E.G. NVT-2026-XXXX)"
               className="w-full bg-[#121215] border border-[#363636] pl-10 pr-4 py-3.5 font-code text-xs uppercase tracking-wider text-[#F5F5F5] focus:outline-none focus:border-[#F5F5F5]"
             />
           </div>

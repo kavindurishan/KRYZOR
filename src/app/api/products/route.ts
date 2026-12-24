@@ -112,7 +112,7 @@ export async function POST(request: NextRequest) {
       compareAtPrice: compareAtPrice ? Number(compareAtPrice) : null,
       costPrice: costPrice !== undefined && costPrice !== "" ? Number(costPrice) : null,
       meaning: meaning ? String(meaning).trim() : "",
-      description: String(description || "Premium KRYZOR streetwear piece.").trim(),
+      description: String(description || "Premium NOVERTH streetwear piece.").trim(),
       fabric: String(fabric || "Combed Cotton").trim(),
       gsm: gsm ? String(gsm).trim() : "",
       gsmConfirmed: Boolean(gsmConfirmed ?? false),

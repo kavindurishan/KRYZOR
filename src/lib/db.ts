@@ -20,12 +20,12 @@ import type {
   StoreSettings,
 } from "@/types";
 
-const DB_NAME = "kryzor";
+const DB_NAME = "noverth";
 
 declare global {
-  var __kryzorMongoClientPromise: Promise<MongoClient> | undefined;
-  var __kryzorSeedPromiseV6: Promise<void> | undefined;
-  var __kryzorReadCache:
+  var __noverthMongoClientPromise: Promise<MongoClient> | undefined;
+  var __noverthSeedPromiseV6: Promise<void> | undefined;
+  var __noverthReadCache:
     | {
         chapters?: { data: Chapter[]; exp: number };
         publicProducts?: { data: PublicProduct[]; exp: number };
@@ -38,10 +38,10 @@ declare global {
 const READ_CACHE_TTL_MS = 30_000;
 
 function getReadCache() {
-  if (!global.__kryzorReadCache) {
-    global.__kryzorReadCache = {};
+  if (!global.__noverthReadCache) {
+    global.__noverthReadCache = {};
   }
-  return global.__kryzorReadCache;
+  return global.__noverthReadCache;
 }
 
 function invalidateCache(
@@ -59,32 +59,32 @@ function getClientPromise(): Promise<MongoClient> {
     throw new Error("MONGODB_URI environment variable is not set.");
   }
 
-  if (!global.__kryzorMongoClientPromise) {
+  if (!global.__noverthMongoClientPromise) {
     const client = new MongoClient(uri, {
       serverSelectionTimeoutMS: 5000,
       connectTimeoutMS: 5000,
       family: 4,
     });
-    global.__kryzorMongoClientPromise = client.connect().catch((err) => {
-      global.__kryzorMongoClientPromise = undefined;
+    global.__noverthMongoClientPromise = client.connect().catch((err) => {
+      global.__noverthMongoClientPromise = undefined;
       throw err;
     });
   }
 
-  return global.__kryzorMongoClientPromise;
+  return global.__noverthMongoClientPromise;
 }
 
 async function getDb(): Promise<Db> {
   const client = await getClientPromise();
   const db = client.db(DB_NAME);
 
-  if (!global.__kryzorSeedPromiseV6) {
-    global.__kryzorSeedPromiseV6 = ensureCollectionsSeeded(db).catch((err) => {
-      global.__kryzorSeedPromiseV6 = undefined;
+  if (!global.__noverthSeedPromiseV6) {
+    global.__noverthSeedPromiseV6 = ensureCollectionsSeeded(db).catch((err) => {
+      global.__noverthSeedPromiseV6 = undefined;
       throw err;
     });
   }
-  await global.__kryzorSeedPromiseV6;
+  await global.__noverthSeedPromiseV6;
 
   return db;
 }
@@ -130,7 +130,7 @@ function normalizeSettings(doc: StoreSettings): StoreSettings {
     announcementText:
       doc.announcementText ?? "CHAPTER 01 — THE ORIGIN // DROP 001 NOW AVAILABLE",
     announcementLink: doc.announcementLink ?? "/chapters/the-origin",
-    heroImage: doc.heroImage ?? "/images/products/oversized-tee-black-back.jpg",
+    heroImage: doc.heroImage ?? "/images/products/evolve-hoodie-black-back.jpg",
     heroHeading: doc.heroHeading ?? "BE YOUR OWN STANDARD.",
     heroSubheading:
       doc.heroSubheading ??
@@ -193,7 +193,7 @@ async function ensureCollectionsSeeded(db: Db) {
   } = normalizeSettings({
     id: "default",
     bankName: "Configure in Admin Settings",
-    accountName: "KRYZOR",
+    accountName: "NOVERTH",
     accountNumber: "Configure in Admin Settings",
     branchName: "Configure in Admin Settings",
     whatsappNumber: "",
@@ -239,7 +239,7 @@ async function ensureCollectionsSeeded(db: Db) {
       )
     );
   }
-  // Sync Chapter 01 (The Origin) color palette & T-shirt colors to White, Black, Navy Blue, Red
+  // Sync Chapter 01 (The Origin) color palette (Black & White) & sub-designs (BEGIN, BECOME, EVOLVE)
   const originDefault = DEFAULT_CHAPTERS.find((c) => c.slug === "the-origin");
   if (originDefault) {
     await chaptersCol.updateOne(
@@ -248,25 +248,26 @@ async function ensureCollectionsSeeded(db: Db) {
         $set: {
           colorDirection: originDefault.colorDirection,
           colorPalette: originDefault.colorPalette,
+          coverImage: originDefault.coverImage,
+          subDesigns: originDefault.subDesigns,
         },
       }
     );
   }
-  await db.collection<Product>("products").updateMany(
-    {
-      $and: [
-        { $or: [{ chapterSlug: "the-origin" }, { chapterSlug: { $exists: false } }] },
-        {
-          $or: [
-            { productType: { $in: ["REGULAR_TSHIRT", "OVERSIZED_TSHIRT"] } },
-            { category: { $in: ["T-SHIRTS", "OVERSIZED"] } },
-          ],
-        },
-      ],
-    },
-    { $set: { colors: ["White", "Black", "Navy Blue", "Red"] } }
-  );
   await chaptersCol.createIndex({ slug: 1 }, { unique: true }).catch(() => {});
+
+  // 2b. Seed Chapter 01 ORIGIN products if products collection is empty
+  const productsCol = db.collection<Product>("products");
+  await deduplicateByKey<Product>(db, "products", "id");
+  const productCount = await productsCol.countDocuments();
+  if (productCount === 0) {
+    await Promise.all(
+      DEFAULT_PRODUCTS.map((p) =>
+        productsCol.updateOne({ id: p.id }, { $setOnInsert: { ...p } }, { upsert: true })
+      )
+    );
+  }
+  await productsCol.createIndex({ slug: 1 }, { unique: true }).catch(() => {});
 
   // 3. Deduplicate & seed Lookbook items using existing verified studio photography if empty
   const lookbookCol = db.collection<LookbookItem>("lookbook_items");
@@ -277,42 +278,62 @@ async function ensureCollectionsSeeded(db: Db) {
     const initialLookbook: LookbookItem[] = [
       {
         id: "lb-01",
-        title: "THE ORIGIN — SILHOUETTE 01",
-        caption: "Oversized heavyweight drape. Minimal front mark, bold back statement.",
+        title: "BECOME — OVERSIZED SILHOUETTE",
+        caption: "Become Who You Choose To Be. Heavyweight boxy drape in Obsidian Black.",
         chapterSlug: "the-origin",
-        imageUrl: "/images/products/oversized-tee-black-back.jpg",
+        imageUrl: "/images/products/become-oversized-tee-black-back.jpg",
         featured: true,
         order: 1,
         createdAt: now,
       },
       {
         id: "lb-02",
-        title: "THE ORIGIN — FRONT STUDY",
-        caption: "Clean monochrome tailoring built for everyday resilience.",
+        title: "BEGIN — VERTICAL SPINE STUDY",
+        caption: "Minimal NV chest crest paired with bold vertical NOVERTH spine typography.",
         chapterSlug: "the-origin",
-        imageUrl: "/images/products/oversized-tee-black-front.jpg",
+        imageUrl: "/images/products/begin-regular-tee-black-back.jpg",
         featured: true,
         order: 2,
         createdAt: now,
       },
       {
         id: "lb-03",
-        title: "OBSIDIAN STRUCTURE",
-        caption: "Structured heavyweight fleece silhouette in Obsidian Black.",
+        title: "EVOLVE — BUILT TO EVOLVE",
+        caption: "Structured 420 GSM Obsidian Black fleece hoodie with signature Evolve artwork.",
         chapterSlug: "the-origin",
-        imageUrl: "/images/products/hoodie-black-back.jpg",
+        imageUrl: "/images/products/evolve-hoodie-black-back.jpg",
         featured: true,
         order: 3,
         createdAt: now,
       },
       {
         id: "lb-04",
-        title: "MONOCHROME CONTRAST",
-        caption: "Pure White heavyweight contrast with signature KRYZOR detailing.",
+        title: "EVOLVE — GLACIER WHITE EDITION",
+        caption: "Pure White heavyweight contrast with crimson-accented Evolve back print.",
         chapterSlug: "the-origin",
-        imageUrl: "/images/products/hoodie-white-back.jpg",
+        imageUrl: "/images/products/evolve-hoodie-white-back.jpg",
         featured: true,
         order: 4,
+        createdAt: now,
+      },
+      {
+        id: "lb-05",
+        title: "BECOME — GLACIER MONOCHROME",
+        caption: "Stark black-on-white oversized silhouette from Chapter 01 — The Origin.",
+        chapterSlug: "the-origin",
+        imageUrl: "/images/products/become-oversized-tee-white-back.jpg",
+        featured: true,
+        order: 5,
+        createdAt: now,
+      },
+      {
+        id: "lb-06",
+        title: "BEGIN — ARCTIC WHITE EDITION",
+        caption: "Clean tailored everyday tee in pure white with contrast black spine mark.",
+        chapterSlug: "the-origin",
+        imageUrl: "/images/products/begin-regular-tee-white-back.jpg",
+        featured: true,
+        order: 6,
         createdAt: now,
       },
     ];
@@ -330,7 +351,7 @@ function getDefaultStoreSettings(): StoreSettings {
   return normalizeSettings({
     id: "default",
     bankName: "Configure in Admin Settings",
-    accountName: "KRYZOR",
+    accountName: "NOVERTH",
     accountNumber: "Configure in Admin Settings",
     branchName: "Configure in Admin Settings",
     whatsappNumber: "",
@@ -348,42 +369,62 @@ function getDefaultLookbookItems(): LookbookItem[] {
   return [
     {
       id: "lb-01",
-      title: "THE ORIGIN — SILHOUETTE 01",
-      caption: "Oversized heavyweight drape. Minimal front mark, bold back statement.",
+      title: "BECOME — OVERSIZED SILHOUETTE",
+      caption: "Become Who You Choose To Be. Heavyweight boxy drape in Obsidian Black.",
       chapterSlug: "the-origin",
-      imageUrl: "/images/products/oversized-tee-black-back.jpg",
+      imageUrl: "/images/products/become-oversized-tee-black-back.jpg",
       featured: true,
       order: 1,
       createdAt: now,
     },
     {
       id: "lb-02",
-      title: "THE ORIGIN — FRONT STUDY",
-      caption: "Clean monochrome tailoring built for everyday resilience.",
+      title: "BEGIN — VERTICAL SPINE STUDY",
+      caption: "Minimal NV chest crest paired with bold vertical NOVERTH spine typography.",
       chapterSlug: "the-origin",
-      imageUrl: "/images/products/oversized-tee-black-front.jpg",
+      imageUrl: "/images/products/begin-regular-tee-black-back.jpg",
       featured: true,
       order: 2,
       createdAt: now,
     },
     {
       id: "lb-03",
-      title: "OBSIDIAN STRUCTURE",
-      caption: "Structured heavyweight fleece silhouette in Obsidian Black.",
+      title: "EVOLVE — BUILT TO EVOLVE",
+      caption: "Structured 420 GSM Obsidian Black fleece hoodie with signature Evolve artwork.",
       chapterSlug: "the-origin",
-      imageUrl: "/images/products/hoodie-black-back.jpg",
+      imageUrl: "/images/products/evolve-hoodie-black-back.jpg",
       featured: true,
       order: 3,
       createdAt: now,
     },
     {
       id: "lb-04",
-      title: "MONOCHROME CONTRAST",
-      caption: "Pure White heavyweight contrast with signature KRYZOR detailing.",
+      title: "EVOLVE — GLACIER WHITE EDITION",
+      caption: "Pure White heavyweight contrast with crimson-accented Evolve back print.",
       chapterSlug: "the-origin",
-      imageUrl: "/images/products/hoodie-white-back.jpg",
+      imageUrl: "/images/products/evolve-hoodie-white-back.jpg",
       featured: true,
       order: 4,
+      createdAt: now,
+    },
+    {
+      id: "lb-05",
+      title: "BECOME — GLACIER MONOCHROME",
+      caption: "Stark black-on-white oversized silhouette from Chapter 01 — The Origin.",
+      chapterSlug: "the-origin",
+      imageUrl: "/images/products/become-oversized-tee-white-back.jpg",
+      featured: true,
+      order: 5,
+      createdAt: now,
+    },
+    {
+      id: "lb-06",
+      title: "BEGIN — ARCTIC WHITE EDITION",
+      caption: "Clean tailored everyday tee in pure white with contrast black spine mark.",
+      chapterSlug: "the-origin",
+      imageUrl: "/images/products/begin-regular-tee-white-back.jpg",
+      featured: true,
+      order: 6,
       createdAt: now,
     },
   ];
@@ -392,129 +433,153 @@ function getDefaultLookbookItems(): LookbookItem[] {
 const DEFAULT_PRODUCTS: Product[] = [
   {
     id: "prod-01",
-    slug: "kryzor-standard-oversized-tee-black",
-    name: "KRYZOR STANDARD OVERSIZED TEE",
+    slug: "noverth-begin-regular-tee-black",
+    name: "BEGIN REGULAR T-SHIRT — BLACK",
+    category: "T-SHIRTS",
+    productType: "REGULAR_TSHIRT",
+    chapterSlug: "the-origin",
+    chapterName: "THE ORIGIN",
+    designCode: "OR-01",
+    shade: "BLACK",
+    price: 4500,
+    compareAtPrice: null,
+    description:
+      "Chapter 01 — The Origin. Tailored regular-fit tee in obsidian black featuring the centered white NV chest crest and bold vertical NOVERTH spine print on the back.",
+    fabric: "200 GSM Combed Cotton Jersey",
+    sizes: ["S", "M", "L", "XL", "2XL"],
+    colors: ["Black"],
+    frontImage: "/images/products/begin-regular-tee-black-front.jpg",
+    backImage: "/images/products/begin-regular-tee-black-back.jpg",
+    isNew: true,
+    featured: true,
+    stock: 35,
+    status: "AVAILABLE",
+    createdAt: "2026-12-24T10:00:00.000Z",
+  },
+  {
+    id: "prod-02",
+    slug: "noverth-begin-regular-tee-white",
+    name: "BEGIN REGULAR T-SHIRT — WHITE",
+    category: "T-SHIRTS",
+    productType: "REGULAR_TSHIRT",
+    chapterSlug: "the-origin",
+    chapterName: "THE ORIGIN",
+    designCode: "OR-01",
+    shade: "WHITE",
+    price: 4500,
+    compareAtPrice: null,
+    description:
+      "Chapter 01 — The Origin. Crisp arctic-white regular-fit tee with high-contrast black NV center chest emblem and vertical NOVERTH back spine typography.",
+    fabric: "200 GSM Combed Cotton Jersey",
+    sizes: ["S", "M", "L", "XL", "2XL"],
+    colors: ["White"],
+    frontImage: "/images/products/begin-regular-tee-white-front.jpg",
+    backImage: "/images/products/begin-regular-tee-white-back.jpg",
+    isNew: true,
+    featured: true,
+    stock: 35,
+    status: "AVAILABLE",
+    createdAt: "2026-12-24T10:00:00.000Z",
+  },
+  {
+    id: "prod-03",
+    slug: "noverth-become-oversized-tee-black",
+    name: "BECOME OVERSIZED T-SHIRT — BLACK",
     category: "OVERSIZED",
     productType: "OVERSIZED_TSHIRT",
+    chapterSlug: "the-origin",
+    chapterName: "THE ORIGIN",
+    designCode: "OR-02",
     shade: "BLACK",
     price: 5200,
     compareAtPrice: 6000,
     description:
-      "Drop-shoulder boxy silhouette crafted from 240 GSM heavyweight combed cotton. Features minimalist chest K-slash emblem and bold full-back 'BE YOUR OWN STANDARD' statement print.",
+      "Chapter 01 — The Origin. Drop-shoulder boxy silhouette crafted from 240 GSM heavyweight combed cotton. Minimalist white NV chest emblem paired with bold split-back 'BECOME WHO YOU CHOOSE TO BE.' graphic.",
     fabric: "240 GSM Heavyweight Combed Cotton",
     sizes: ["S", "M", "L", "XL", "2XL"],
-    colors: ["White", "Black", "Navy Blue", "Red"],
-    frontImage: "/images/products/oversized-tee-black-front.jpg",
-    backImage: "/images/products/oversized-tee-black-back.jpg",
+    colors: ["Black"],
+    frontImage: "/images/products/become-oversized-tee-black-front.jpg",
+    backImage: "/images/products/become-oversized-tee-black-back.jpg",
     isNew: true,
     featured: true,
-    stock: 32,
-    createdAt: "2026-12-17T05:41:05.556Z",
-  },
-  {
-    id: "prod-02",
-    slug: "kryzor-apex-hoodie-obsidian",
-    name: "KRYZOR APEX HEAVY HOODIE — BLACK",
-    category: "HOODIES",
-    productType: "HOODIE",
-    shade: "BLACK",
-    price: 8900,
-    compareAtPrice: 10500,
-    description:
-      "Structured 420 GSM brushed fleece hoodie engineered for cold nights and street presence. Metallic-sheen KRYZOR back typography with front slash chest crest.",
-    fabric: "420 GSM Brushed Heavy Fleece",
-    sizes: ["S", "M", "L", "XL", "2XL"],
-    colors: ["Obsidian Black"],
-    frontImage: "/images/products/hoodie-black-front.jpg",
-    backImage: "/images/products/hoodie-black-back.jpg",
-    isNew: true,
-    featured: true,
-    stock: 18,
-    createdAt: "2026-12-17T05:41:05.556Z",
-  },
-  {
-    id: "prod-03",
-    slug: "kryzor-apex-hoodie-glacier",
-    name: "KRYZOR APEX HEAVY HOODIE — WHITE",
-    category: "HOODIES",
-    productType: "HOODIE",
-    shade: "WHITE",
-    price: 8900,
-    compareAtPrice: 10500,
-    description:
-      "Clean glacier-white heavyweight fleece hoodie with stark contrast K-slash front mark and cyber-blue accented KRYZOR back wordmark.",
-    fabric: "420 GSM Brushed Heavy Fleece",
-    sizes: ["S", "M", "L", "XL"],
-    colors: ["Glacier White"],
-    frontImage: "/images/products/hoodie-white-front.jpg",
-    backImage: "/images/products/hoodie-white-back.jpg",
-    isNew: true,
-    featured: true,
-    stock: 15,
-    createdAt: "2026-12-17T05:41:05.556Z",
+    stock: 30,
+    status: "AVAILABLE",
+    createdAt: "2026-12-24T10:00:00.000Z",
   },
   {
     id: "prod-04",
-    slug: "kryzor-spine-performance-tee-black",
-    name: "KRYZOR SPINE PERFORMANCE TEE — BLACK",
-    category: "T-SHIRTS",
-    productType: "REGULAR_TSHIRT",
-    shade: "BLACK",
-    price: 4500,
-    compareAtPrice: null,
+    slug: "noverth-become-oversized-tee-white",
+    name: "BECOME OVERSIZED T-SHIRT — WHITE",
+    category: "OVERSIZED",
+    productType: "OVERSIZED_TSHIRT",
+    chapterSlug: "the-origin",
+    chapterName: "THE ORIGIN",
+    designCode: "OR-02",
+    shade: "WHITE",
+    price: 5200,
+    compareAtPrice: 6000,
     description:
-      "Breathable 4-way stretch athletic tee built for movement. Minimal front chest wordmark paired with our signature vertical spine stripe and K-mark on the back.",
-    fabric: "190 GSM Moisture-Wicking Tech Knit",
+      "Chapter 01 — The Origin. Heavyweight 240 GSM drop-shoulder oversized tee in pure glacier white with stark black NV front crest and full-back 'BECOME WHO YOU CHOOSE TO BE.' statement print.",
+    fabric: "240 GSM Heavyweight Combed Cotton",
     sizes: ["S", "M", "L", "XL", "2XL"],
-    colors: ["White", "Black", "Navy Blue", "Red"],
-    frontImage: "/images/products/perf-tee-black-front.jpg",
-    backImage: "/images/products/perf-tee-black-back.jpg",
+    colors: ["White"],
+    frontImage: "/images/products/become-oversized-tee-white-front.jpg",
+    backImage: "/images/products/become-oversized-tee-white-back.jpg",
     isNew: true,
     featured: true,
-    stock: 40,
-    createdAt: "2026-12-17T05:41:05.556Z",
+    stock: 30,
+    status: "AVAILABLE",
+    createdAt: "2026-12-24T10:00:00.000Z",
   },
   {
     id: "prod-05",
-    slug: "kryzor-spine-performance-tee-navy",
-    name: "KRYZOR SPINE PERFORMANCE TEE — NAVY",
-    category: "T-SHIRTS",
-    productType: "REGULAR_TSHIRT",
-    shade: "NAVY",
-    price: 4500,
-    compareAtPrice: null,
+    slug: "noverth-evolve-hoodie-black",
+    name: "EVOLVE HEAVY HOODIE — BLACK",
+    category: "HOODIES",
+    productType: "HOODIE",
+    chapterSlug: "the-origin",
+    chapterName: "THE ORIGIN",
+    designCode: "OR-03",
+    shade: "BLACK",
+    price: 8900,
+    compareAtPrice: 10500,
     description:
-      "Deep cobalt-navy athletic cut with reflective-feel white chest logo, woven hem tag, and crisp vertical spine detail.",
-    fabric: "190 GSM Moisture-Wicking Tech Knit",
+      "Chapter 01 — The Origin. Structured 420 GSM brushed fleece hoodie engineered for cold nights and commanding presence. Features white NV chest crest and crimson-slashed 'BUILT TO EVOLVE.' back artwork.",
+    fabric: "420 GSM Brushed Heavy Fleece",
     sizes: ["S", "M", "L", "XL", "2XL"],
-    colors: ["White", "Black", "Navy Blue", "Red"],
-    frontImage: "/images/products/perf-tee-navy-front.jpg",
-    backImage: "/images/products/perf-tee-navy-back.jpg",
+    colors: ["Black"],
+    frontImage: "/images/products/evolve-hoodie-black-front.jpg",
+    backImage: "/images/products/evolve-hoodie-black-back.jpg",
     isNew: true,
     featured: true,
-    stock: 28,
-    createdAt: "2026-12-17T05:41:05.556Z",
+    stock: 20,
+    status: "AVAILABLE",
+    createdAt: "2026-12-24T10:00:00.000Z",
   },
   {
     id: "prod-06",
-    slug: "kryzor-core-performance-tee-white",
-    name: "KRYZOR CORE PERFORMANCE TEE — WHITE",
-    category: "T-SHIRTS",
-    productType: "REGULAR_TSHIRT",
+    slug: "noverth-evolve-hoodie-white",
+    name: "EVOLVE HEAVY HOODIE — WHITE",
+    category: "HOODIES",
+    productType: "HOODIE",
+    chapterSlug: "the-origin",
+    chapterName: "THE ORIGIN",
+    designCode: "OR-03",
     shade: "WHITE",
-    price: 4200,
-    compareAtPrice: null,
+    price: 8900,
+    compareAtPrice: 10500,
     description:
-      "Crisp arctic white performance tee with stealth black chest wordmark and woven K-tab at the hem. Tailored athletic fit.",
-    fabric: "190 GSM Moisture-Wicking Tech Knit",
-    sizes: ["S", "M", "L", "XL"],
-    colors: ["White", "Black", "Navy Blue", "Red"],
-    frontImage: "/images/products/perf-tee-white-front.jpg",
-    backImage: "/images/products/perf-tee-white-front.jpg",
-    isNew: false,
+      "Chapter 01 — The Origin. Glacier-white 420 GSM heavyweight brushed fleece hoodie with stark black NV front crest and detailed monochrome-and-crimson 'BUILT TO EVOLVE.' back graphic.",
+    fabric: "420 GSM Brushed Heavy Fleece",
+    sizes: ["S", "M", "L", "XL", "2XL"],
+    colors: ["White"],
+    frontImage: "/images/products/evolve-hoodie-white-front.jpg",
+    backImage: "/images/products/evolve-hoodie-white-back.jpg",
+    isNew: true,
     featured: true,
-    stock: 35,
-    createdAt: "2026-12-17T05:41:05.556Z",
+    stock: 20,
+    status: "AVAILABLE",
+    createdAt: "2026-12-24T10:00:00.000Z",
   },
 ];
 
@@ -569,7 +634,7 @@ export async function getAllChapters(): Promise<Chapter[]> {
     cache.chapters = { data: result, exp: Date.now() + READ_CACHE_TTL_MS };
     return result;
   } catch (err) {
-    console.error("[KRYZOR DB] getAllChapters fallback:", err);
+    console.error("[NOVERTH DB] getAllChapters fallback:", err);
     return DEFAULT_CHAPTERS;
   }
 }
@@ -682,7 +747,7 @@ export async function getPublicProducts(filters?: {
     const products = await getAllProducts({ ...filters, includeUnpublished: false });
     return products.map(sanitizeProductForPublic);
   } catch (err) {
-    console.error("[KRYZOR DB] getPublicProducts fallback:", err);
+    console.error("[NOVERTH DB] getPublicProducts fallback:", err);
     return getFallbackPublicProducts(filters);
   }
 }
@@ -704,7 +769,7 @@ export async function getProductBySlug(
     if (!doc) return null;
     return includeCost ? normalizeProduct(doc) : sanitizeProductForPublic(doc);
   } catch (err) {
-    console.error("[KRYZOR DB] getProductBySlug fallback:", err);
+    console.error("[NOVERTH DB] getProductBySlug fallback:", err);
     const fallback = DEFAULT_PRODUCTS.find((p) => p.slug === slug);
     if (!fallback) return null;
     return includeCost ? normalizeProduct(fallback) : sanitizeProductForPublic(fallback);
@@ -779,7 +844,7 @@ export async function getStoreSettings(): Promise<StoreSettings> {
     cache.settings = { data: normalized, exp: Date.now() + READ_CACHE_TTL_MS };
     return normalized;
   } catch (err) {
-    console.error("[KRYZOR DB] getStoreSettings fallback:", err);
+    console.error("[NOVERTH DB] getStoreSettings fallback:", err);
     return getDefaultStoreSettings();
   }
 }
@@ -1061,7 +1126,7 @@ export async function createOrder(input: {
   }
 
   const randomCode = Math.floor(1000 + Math.random() * 9000);
-  const orderId = `KRZ-${new Date().getFullYear()}-${randomCode}`;
+  const orderId = `NVT-${new Date().getFullYear()}-${randomCode}`;
   const now = new Date().toISOString();
 
   const items: OrderItem[] = verifiedItems.map((item, idx) => ({
@@ -1282,7 +1347,7 @@ export async function getAllLookbookItems(): Promise<LookbookItem[]> {
     cache.lookbook = { data: result, exp: Date.now() + READ_CACHE_TTL_MS };
     return result;
   } catch (err) {
-    console.error("[KRYZOR DB] getAllLookbookItems fallback:", err);
+    console.error("[NOVERTH DB] getAllLookbookItems fallback:", err);
     return getDefaultLookbookItems();
   }
 }

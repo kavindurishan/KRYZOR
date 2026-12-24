@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Delivery Information",
-  description: "Islandwide delivery and dispatch information for KRYZOR orders across Sri Lanka.",
+  description: "Islandwide delivery and dispatch information for NOVERTH orders across Sri Lanka.",
 };
 
 export default function DeliveryPolicyPage() {
@@ -23,7 +23,7 @@ export default function DeliveryPolicyPage() {
               ISLANDWIDE SRI LANKA DELIVERY
             </h2>
             <p>
-              KRYZOR delivers across all 25 districts of Sri Lanka via trusted domestic courier
+              NOVERTH delivers across all 25 districts of Sri Lanka via trusted domestic courier
               partners. Delivery charges are calculated at checkout based on current store settings.
             </p>
           </section>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
-  description: "How KRYZOR collects, uses, and protects your personal information.",
+  description: "How NOVERTH collects, uses, and protects your personal information.",
 };
 
 export default function PrivacyPolicyPage() {
@@ -18,7 +18,7 @@ export default function PrivacyPolicyPage() {
 
         <div className="space-y-6 text-sm text-[#BFC3C9] leading-relaxed">
           <p>
-            KRYZOR respects your privacy. We collect only the information necessary to process and
+            NOVERTH respects your privacy. We collect only the information necessary to process and
             deliver your orders, provide customer support, and send newsletter updates when you
             explicitly opt in.
           </p>
@@ -29,7 +29,7 @@ export default function PrivacyPolicyPage() {
           </p>
           <p>
             You may request access to, correction of, or deletion of your account data at any time
-            by contacting KRYZOR support.
+            by contacting NOVERTH support.
           </p>
         </div>
       </div>

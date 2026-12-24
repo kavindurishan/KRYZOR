@@ -68,7 +68,7 @@ h2,
   background-size: 72px 72px;
 }
 
-@keyframes kryzor-bubble-rise {
+@keyframes noverth-bubble-rise {
   0% {
     transform: translate3d(0, 110vh, 0) scale(0.85);
     opacity: 0;
@@ -85,7 +85,7 @@ h2,
   }
 }
 
-@keyframes kryzor-orb-drift {
+@keyframes noverth-orb-drift {
   0%,
   100% {
     transform: translate3d(0, 0, 0) scale(1);
@@ -98,7 +98,7 @@ h2,
   }
 }
 
-@keyframes kryzor-marquee {
+@keyframes noverth-marquee {
   0% {
     transform: translateX(0%);
   }
@@ -107,7 +107,7 @@ h2,
   }
 }
 
-@keyframes kryzor-ken-burns {
+@keyframes noverth-ken-burns {
   0% {
     transform: scale(1);
   }
@@ -117,21 +117,21 @@ h2,
 }
 
 .animate-bubble-rise {
-  animation-name: kryzor-bubble-rise;
+  animation-name: noverth-bubble-rise;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
   will-change: transform, opacity;
 }
 
 .animate-orb-drift {
-  animation: kryzor-orb-drift 18s ease-in-out infinite;
+  animation: noverth-orb-drift 18s ease-in-out infinite;
   will-change: transform;
 }
 
 .animate-marquee {
   display: flex;
   width: max-content;
-  animation: kryzor-marquee 34s linear infinite;
+  animation: noverth-marquee 34s linear infinite;
 }
 
 .animate-marquee:hover {
@@ -139,7 +139,7 @@ h2,
 }
 
 .animate-ken-burns {
-  animation: kryzor-ken-burns 22s ease-out forwards;
+  animation: noverth-ken-burns 22s ease-out forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

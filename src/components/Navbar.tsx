@@ -72,7 +72,7 @@ export function Navbar() {
         }`}
       >
         <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3 sm:gap-6">
-          {/* Original KRYZOR Logo */}
+          {/* Original NOVERTH Logo */}
           <BrandLogo variant="nav" scrolled={scrolled} />
 
           {/* Desktop Navigation */}
@@ -333,7 +333,7 @@ export function Navbar() {
           <div className="w-full max-w-2xl">
             <div className="flex items-center justify-between mb-6">
               <span className="font-code text-xs uppercase tracking-[0.25em] text-[#BFC3C9]">
-                SEARCH KRYZOR CATALOG
+                SEARCH NOVERTH CATALOG
               </span>
               <button
                 type="button"

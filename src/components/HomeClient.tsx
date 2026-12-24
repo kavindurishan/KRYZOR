@@ -34,19 +34,19 @@ const MARQUEE_ITEMS = [
   "STRICTLY LIMITED STOCK",
   "NO RESTOCKS — ONCE GONE, VAULTED FOREVER",
   "DROP 001 — THE ORIGIN LIVE",
-  "WHITE • BLACK • NAVY BLUE • RED",
+  "BLACK • WHITE — MONOCHROME EDITION",
   "BE YOUR OWN STANDARD",
   "ISLANDWIDE DELIVERY SRI LANKA",
 ];
 
 const CHAPTER_CARD_BACKDROPS: Record<string, string> = {
-  "the-origin": "/images/products/oversized-tee-black-back.jpg",
-  "the-vision": "/images/products/perf-tee-navy-back.jpg",
-  "silent-ambition": "/images/products/perf-tee-black-back.jpg",
-  "the-struggle": "/images/products/hoodie-black-back.jpg",
-  "the-rise": "/images/products/hoodie-white-back.jpg",
-  limitless: "/images/products/perf-tee-navy-front.jpg",
-  "the-legacy": "/images/products/hoodie-black-front.jpg",
+  "the-origin": "/images/products/become-oversized-tee-black-back.jpg",
+  "the-vision": "/images/products/begin-regular-tee-black-back.jpg",
+  "silent-ambition": "/images/products/begin-regular-tee-white-back.jpg",
+  "the-struggle": "/images/products/evolve-hoodie-black-back.jpg",
+  "the-rise": "/images/products/evolve-hoodie-white-back.jpg",
+  limitless: "/images/products/become-oversized-tee-white-back.jpg",
+  "the-legacy": "/images/products/evolve-hoodie-black-front.jpg",
 };
 
 const CHAPTER_ACCENTS: Record<string, string> = {
@@ -143,30 +143,30 @@ export function HomeClient({ products, chapters, lookbook, settings }: HomeClien
   const categories = [
     {
       title: "Regular T-Shirts",
-      subtitle: "Tailored everyday silhouette",
+      subtitle: "BEGIN — Tailored everyday silhouette",
       href: "/shop?type=REGULAR_TSHIRT",
-      image: "/images/products/perf-tee-black-front.jpg",
+      image: "/images/products/begin-regular-tee-black-front.jpg",
       count: regularCount,
       accent: "#0095FF",
-      tag: "ESSENTIAL FIT",
+      tag: "BEGIN // REGULAR",
     },
     {
       title: "Oversized T-Shirts",
-      subtitle: "Drop-shoulder heavyweight drape",
+      subtitle: "BECOME — Drop-shoulder heavyweight drape",
       href: "/shop?type=OVERSIZED_TSHIRT",
-      image: "/images/products/oversized-tee-black-front.jpg",
+      image: "/images/products/become-oversized-tee-black-front.jpg",
       count: oversizedCount,
       accent: "#C9B382",
-      tag: "SIGNATURE DRAPE",
+      tag: "BECOME // OVERSIZED",
     },
     {
       title: "Hoodies",
-      subtitle: "Structured heavyweight fleece",
+      subtitle: "EVOLVE — Structured heavyweight fleece",
       href: "/shop?type=HOODIE",
-      image: "/images/products/hoodie-black-front.jpg",
+      image: "/images/products/evolve-hoodie-black-back.jpg",
       count: hoodieCount,
       accent: "#E11D48",
-      tag: "HEAVY FLEECE",
+      tag: "EVOLVE // HOODIES",
     },
   ];
 
@@ -204,8 +204,8 @@ export function HomeClient({ products, chapters, lookbook, settings }: HomeClien
         {/* Full-bleed Campaign Photography + Dual-Tone Ambient Blooms */}
         <div className="absolute inset-0">
           <img
-            src={settings.heroImage || "/images/products/oversized-tee-black-back.jpg"}
-            alt="KRYZOR Streetwear Campaign"
+            src={settings.heroImage || "/images/products/evolve-hoodie-black-back.jpg"}
+            alt="NOVERTH Streetwear Campaign"
             className="w-full h-full object-cover object-[50%_38%] opacity-40 animate-ken-burns"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#05070D] via-[#070B14]/80 to-[#05070D]/50" />
@@ -523,7 +523,7 @@ export function HomeClient({ products, chapters, lookbook, settings }: HomeClien
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="space-y-3 max-w-2xl">
               <span className="font-code text-[11px] uppercase tracking-[0.26em] text-[#0095FF]">
-                THE KRYZOR ARCHIVE
+                THE NOVERTH ARCHIVE
               </span>
               <h2 className="font-display text-3xl sm:text-5xl font-bold uppercase tracking-[0.03em] text-[#F5F5F5]">
                 THE SEVEN CHAPTERS
@@ -717,7 +717,7 @@ export function HomeClient({ products, chapters, lookbook, settings }: HomeClien
         <div className="absolute inset-0">
           <img
             src="/images/editorial/hero-story.jpg"
-            alt="KRYZOR Brand Philosophy"
+            alt="NOVERTH Brand Philosophy"
             loading="lazy"
             className="w-full h-full object-cover opacity-25"
           />

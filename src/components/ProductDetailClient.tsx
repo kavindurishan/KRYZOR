@@ -540,7 +540,7 @@ export function ProductDetailClient({
             <div className="flex items-center justify-between border-b border-[#363636] pb-4">
               <div>
                 <span className="font-code text-[10px] uppercase tracking-[0.24em] text-[#BFC3C9]">
-                  KRYZOR FIT REFERENCE
+                  NOVERTH FIT REFERENCE
                 </span>
                 <h2 className="font-display text-2xl font-bold uppercase">SIZE GUIDE (INCHES)</h2>
               </div>

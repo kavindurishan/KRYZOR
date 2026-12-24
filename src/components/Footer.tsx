@@ -204,7 +204,7 @@ export function Footer() {
               CONNECT WITH US
             </h3>
             <p className="text-[13px] text-[#94A3B8] leading-relaxed">
-              Follow KRYZOR on official networks for live drop alerts, chapter releases &amp;
+              Follow NOVERTH on official networks for live drop alerts, chapter releases &amp;
               behind-the-scenes archive visuals.
             </p>
             <div className="flex items-center gap-2 pt-1">
@@ -212,7 +212,7 @@ export function Footer() {
                 href={settings?.instagramUrl || "/contact"}
                 target={settings?.instagramUrl ? "_blank" : undefined}
                 rel={settings?.instagramUrl ? "noopener noreferrer" : undefined}
-                aria-label="KRYZOR Instagram"
+                aria-label="NOVERTH Instagram"
                 className="w-9 h-9 rounded-xl bg-[#0F1626] border border-white/10 text-[#CBD5E1] hover:border-[#E1306C] hover:text-[#E1306C] hover:bg-[#E1306C]/15 hover:shadow-[0_0_16px_rgba(225,48,108,0.35)] active:border-[#E1306C] active:text-[#E1306C] active:bg-[#E1306C]/20 focus-visible:border-[#E1306C] focus-visible:text-[#E1306C] flex items-center justify-center transition-all shrink-0"
               >
                 <InstagramIcon className="w-4 h-4" />
@@ -221,7 +221,7 @@ export function Footer() {
                 href={settings?.facebookUrl || "/contact"}
                 target={settings?.facebookUrl ? "_blank" : undefined}
                 rel={settings?.facebookUrl ? "noopener noreferrer" : undefined}
-                aria-label="KRYZOR Facebook"
+                aria-label="NOVERTH Facebook"
                 className="w-9 h-9 rounded-xl bg-[#0F1626] border border-white/10 text-[#CBD5E1] hover:border-[#1877F2] hover:text-[#1877F2] hover:bg-[#1877F2]/15 hover:shadow-[0_0_16px_rgba(24,119,242,0.35)] active:border-[#1877F2] active:text-[#1877F2] active:bg-[#1877F2]/20 focus-visible:border-[#1877F2] focus-visible:text-[#1877F2] flex items-center justify-center transition-all shrink-0"
               >
                 <FacebookIcon className="w-4 h-4" />
@@ -230,7 +230,7 @@ export function Footer() {
                 href={settings?.tiktokUrl || "/contact"}
                 target={settings?.tiktokUrl ? "_blank" : undefined}
                 rel={settings?.tiktokUrl ? "noopener noreferrer" : undefined}
-                aria-label="KRYZOR TikTok"
+                aria-label="NOVERTH TikTok"
                 className="w-9 h-9 rounded-xl bg-[#0F1626] border border-white/10 text-[#CBD5E1] hover:border-[#FE2C55] hover:text-[#FE2C55] hover:bg-[#FE2C55]/15 hover:shadow-[0_0_16px_rgba(254,44,85,0.35)] active:border-[#FE2C55] active:text-[#FE2C55] active:bg-[#FE2C55]/20 focus-visible:border-[#FE2C55] focus-visible:text-[#FE2C55] flex items-center justify-center transition-all shrink-0"
               >
                 <TikTokIcon className="w-4 h-4" />
@@ -239,7 +239,7 @@ export function Footer() {
                 href={whatsappHref}
                 target={whatsappDigits ? "_blank" : undefined}
                 rel={whatsappDigits ? "noopener noreferrer" : undefined}
-                aria-label="KRYZOR WhatsApp"
+                aria-label="NOVERTH WhatsApp"
                 className="w-9 h-9 rounded-xl bg-[#0F1626] border border-white/10 text-[#CBD5E1] hover:border-[#25D366] hover:text-[#25D366] hover:bg-[#25D366]/15 hover:shadow-[0_0_16px_rgba(37,211,102,0.35)] active:border-[#25D366] active:text-[#25D366] active:bg-[#25D366]/20 focus-visible:border-[#25D366] focus-visible:text-[#25D366] flex items-center justify-center transition-all shrink-0"
               >
                 <WhatsAppIcon className="w-[18px] h-[18px]" />
@@ -334,7 +334,7 @@ export function Footer() {
         {/* Bottom Copyright & KRM Group Attribution Bar */}
         <div className="pt-8 grid grid-cols-1 md:grid-cols-3 items-center gap-5 text-xs text-[#64748B]">
           <div className="flex items-center justify-center md:justify-start gap-4">
-            <p>© {new Date().getFullYear()} KRYZOR. All Rights Reserved.</p>
+            <p>© {new Date().getFullYear()} NOVERTH. All Rights Reserved.</p>
             <Link
               href="/admin"
               className="font-code text-[10px] uppercase tracking-widest text-[#64748B] hover:text-[#0095FF] transition-colors"
@@ -344,7 +344,7 @@ export function Footer() {
           </div>
 
           <p className="text-center font-code text-[11px] uppercase tracking-[0.2em] text-[#BFC3C9]/80">
-            KRYZOR — <span className="text-[#0095FF]">BE YOUR OWN STANDARD.</span>
+            NOVERTH — <span className="text-[#0095FF]">BE YOUR OWN STANDARD.</span>
           </p>
 
           <div className="flex justify-center md:justify-end">

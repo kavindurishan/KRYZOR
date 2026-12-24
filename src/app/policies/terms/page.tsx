@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Terms & Conditions",
-  description: "Terms and conditions governing purchases and use of the KRYZOR website.",
+  description: "Terms and conditions governing purchases and use of the NOVERTH website.",
 };
 
 export default function TermsPolicyPage() {
@@ -18,7 +18,7 @@ export default function TermsPolicyPage() {
 
         <div className="space-y-6 text-sm text-[#BFC3C9] leading-relaxed">
           <p>
-            By accessing and placing orders on the KRYZOR website, you agree to provide accurate
+            By accessing and placing orders on the NOVERTH website, you agree to provide accurate
             delivery and contact details and comply with these terms.
           </p>
           <p>
@@ -27,8 +27,8 @@ export default function TermsPolicyPage() {
             Soon&rdquo; are not available for purchase until officially activated.
           </p>
           <p>
-            All KRYZOR trademarks, logos, chapter names, symbols, and original artwork remain the
-            intellectual property of KRYZOR.
+            All NOVERTH trademarks, logos, chapter names, symbols, and original artwork remain the
+            intellectual property of NOVERTH.
           </p>
         </div>
       </div>

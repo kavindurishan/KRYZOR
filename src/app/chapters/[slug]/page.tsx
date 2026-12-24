@@ -233,7 +233,7 @@ export default async function ChapterDetailPage({
                   </p>
                   <p className="text-sm text-[#BFC3C9]">
                     Products for Chapter {chapter.number} will appear here once published in the
-                    KRYZOR Admin Dashboard.
+                    NOVERTH Admin Dashboard.
                   </p>
                 </div>
               )}
@@ -250,7 +250,7 @@ export default async function ChapterDetailPage({
                 </h2>
                 <p className="text-sm text-[#BFC3C9] leading-relaxed">
                   Chapter {chapter.number} — {chapter.name} is part of the permanent Seven Chapters
-                  of KRYZOR and has not been released yet. Purchases will open once this chapter is
+                  of NOVERTH and has not been released yet. Purchases will open once this chapter is
                   officially activated.
                 </p>
               </div>

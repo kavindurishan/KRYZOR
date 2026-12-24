@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
     }
     if (!consent) {
       return NextResponse.json(
-        { error: "Please confirm consent to receive KRYZOR updates." },
+        { error: "Please confirm consent to receive NOVERTH updates." },
         { status: 400 }
       );
     }

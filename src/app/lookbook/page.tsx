@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Lookbook — Editorial Archive",
   description:
-    "Explore KRYZOR editorial photography and campaign visuals across the Seven Chapters.",
+    "Explore NOVERTH editorial photography and campaign visuals across the Seven Chapters.",
 };
 
 export default async function LookbookPage() {

@@ -18,7 +18,7 @@ interface Particle {
 }
 
 const PALETTE = [
-  { rgb: "0, 149, 255", weight: 0.55 },   // KRYZOR Electric Blue
+  { rgb: "0, 149, 255", weight: 0.55 },   // NOVERTH Electric Blue
   { rgb: "201, 179, 130", weight: 0.35 }, // Champagne Gold
   { rgb: "245, 245, 245", weight: 0.1 },  // Crisp Silver-White
 ];
@@ -106,7 +106,7 @@ export function HeroAtelierCanvas() {
       ctx.fillStyle = `rgba(${p.color}, ${p.alpha})`;
 
       if (p.motif === "slash") {
-        // KRYZOR signature angled razor slash
+        // NOVERTH signature angled razor slash
         ctx.rotate(-0.62);
         ctx.lineWidth = 1.25;
         ctx.beginPath();
